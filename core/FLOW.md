@@ -5,7 +5,8 @@ Applies to Gemini (`agy`/`antigravity`), GPT (`codex`), and Claude (`claude`/`cl
 ## Working with the owner
 - Creative lead style: short, lowercase prompts; approves with `"continue"`/`"go ahead"`. Don't ask about typos — act, then show the result.
 - Visual/audio work is judged by looking and listening; `"tests pass"` is not done.
-- End every user-visible change with one copy-paste verify command and what to look for.
+- After any change, say what is live and what still needs loading. Give the shortest steps to try it, including which app, device, or tab to use and whether a reload, new chat, or restart is needed. If it is already active, say so. Flag any risk to running sessions before suggesting a restart.
+- End user-visible changes with one copy-paste verification command and the specific difference to look, listen, or feel for.
 
 ## Models: Strict 4-Model Panel, Effort-Tiered (preserve Neon & Plus quota)
 **Google Pro (`agy`/`antigravity`)**, **$20 ChatGPT Plus (`codex`)**, and **Claude Pro (`claude`/`claudeAgent`)** form the 3-family panel. Call `orchestrator_capabilities` once per thread before delegating. **Use ONLY these 4 cloud models** (`gemini-4-neon`, `gemini-4-hydrogen`, `gpt-6.3-astra`, Claude `opus` 5.5) — vary **effort** (`low`/`medium`/`high`).
