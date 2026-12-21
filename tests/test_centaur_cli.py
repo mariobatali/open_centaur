@@ -23,7 +23,7 @@ class PortabilityTests(unittest.TestCase):
     def test_release_diagram_and_repair_routing_are_current(self):
         figures = {
             "control_plane_sync.svg": ("uv run centaur <cmd>", "sync-rules", "centaur wiki brief"),
-            "architecture.svg": ("gemini-4-neon (high)", "gpt-6.3-astra", "opus 5.5", "helium (high)", "harness-rsi"),
+            "architecture.svg": ("gemini-4-neon (high)", "gpt-6.3-astra", "opus 5.6", "helium (high)", "harness-rsi"),
         }
         leak_tokens = ("C:\\Users", "C:/Users", "F:\\", "F:/", "Z:\\", "Z:/", "/Users/", "/home/")
         for filename, expected_substrings in figures.items():
@@ -50,7 +50,7 @@ class PortabilityTests(unittest.TestCase):
         judge = (REPO_ROOT / "skills" / "ams-judge" / "SKILL.md").read_text(encoding="utf-8")
         revise = judge.split("**`REVISE`**:", 1)[1].split("**`BACKTRACK`**:", 1)[0]
         self.assertEqual(re.search(r"`(gpt-[^`]+)`", revise).group(1), "gpt-6.3-astra")
-        retired_models = ("gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "`sonnet`", "gemini-4-hydrogen")
+        retired_models = ("gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "opus-5-5", "sonnet-5-5", "gemini-4-hydrogen")
         for check_path in (
             REPO_ROOT / "core" / "FLOW.md",
             REPO_ROOT / "skills" / "ams-judge" / "SKILL.md",
@@ -326,11 +326,11 @@ class RoutingTests(unittest.TestCase):
         )
         size = (REPO_ROOT / "core" / "FLOW.md").stat().st_size
         self.assertLessEqual(size, 10 * 1024, f"core/FLOW.md is {size} bytes; must stay <= 10 KB")
-        self.assertEqual(tuple(data["slots"].keys()), ("neon", "helium", "astra", "opus"))
+        self.assertEqual(tuple(data["slots"].keys()), ("neon", "helium", "astra", "opus", "sonnet"))
         self.assertIn("plan", data["tasks"])
         flow = (REPO_ROOT / "core" / "FLOW.md").read_text(encoding="utf-8")
         self.assertIn("**`astra`**=`codex/gpt-6.3-astra`", flow)
-        self.assertIn("**`opus`**=`claude/opus`", flow)
+        self.assertIn("**`opus`**=`claude/claude-opus-5-6`", flow)
         self.assertIn("`astra` medium → `opus` medium → `helium` medium", flow)
 
     def test_decisive_counterfactual_capability_and_exhaustion_fallback(self):
@@ -360,7 +360,7 @@ class RoutingTests(unittest.TestCase):
         # Codex diff -> judge_test picks Opus medium (write, worktree=True)
         jt = routing.resolve_route("judge_test", author_family="openai")
         self.assertEqual((jt["status"], jt["slot"], jt["provider"], jt["model"], jt["effort"], jt["access"], jt["worktree"]),
-                         ("ok", "opus", "claude", "opus", "medium", "write", True))
+                         ("ok", "opus", "claude", "claude-opus-5-6", "medium", "write", True))
         # Claude diff -> judge_test skips Opus and picks Astra high (write, worktree=True)
         jt2 = routing.resolve_route("judge_test", author_family="anthropic")
         self.assertEqual((jt2["status"], jt2["slot"], jt2["provider"], jt2["model"], jt2["effort"], jt2["access"], jt2["worktree"]),
@@ -378,6 +378,24 @@ class RoutingTests(unittest.TestCase):
         iso = routing.resolve_route("judge_static", author_family="openai", unavailable=("helium", "opus"), allow_same_family_isolated=True)
         self.assertEqual(iso["status"], "ok")
         self.assertTrue(iso["same_family_isolated"])
+
+    def test_scan_leads_with_sonnet_and_leaves_claude_when_it_is_exhausted(self):
+        scan = routing.resolve_route("scan")
+        self.assertEqual((scan["slot"], scan["model"], scan["effort"], scan["access"]),
+                         ("sonnet", "claude-sonnet-5-6", "low", "read"))
+        t3 = routing.resolve_route("scan", runtime="t3")
+        self.assertEqual(t3["target"], {"providerInstanceId": "claudeAgent", "model": "claude-sonnet-5-6",
+                                        "options": {"effort": "low"}})
+        # Sonnet shares Claude's quota, so a dry Claude must fall through to another provider.
+        for out in ("claude", "claudeAgent"):
+            self.assertEqual(routing.resolve_route("scan", runtime="t3", unavailable=(out,))["slot"], "astra")
+        # Pinning a slot back to the retired release is refused in either runtime.
+        for table in ("tern", "t3"):
+            old = json.loads(json.dumps(routing.load_routes(REPO_ROOT)))
+            slot = old["slots"]["opus"] if table == "tern" else old["slots"]["opus"]["t3"]
+            slot["model"] = "claude-opus-5-5"
+            with self.assertRaises(ValueError):
+                routing.validate_routes(old)
 
     def test_cli_route_json(self):
         buf = io.StringIO()
@@ -414,7 +432,7 @@ class RoutingTests(unittest.TestCase):
             },
         )
 
-        # Cross-family T3 judge_test maps claude/opus -> claudeAgent/claude-opus-5-5
+        # Cross-family T3 judge_test maps claude/opus -> claudeAgent/claude-opus-5-6
         t3_judge = routing.resolve_route("judge_test", author_family="openai", runtime="t3")
         self.assertEqual(t3_judge["isolation"], "worktree")
         self.assertEqual(t3_judge["role"], "review")
@@ -422,7 +440,7 @@ class RoutingTests(unittest.TestCase):
             t3_judge["target"],
             {
                 "providerInstanceId": "claudeAgent",
-                "model": "claude-opus-5-5",
+                "model": "claude-opus-5-6",
                 "options": {"effort": "medium"},
             },
         )
@@ -446,7 +464,7 @@ class RoutingTests(unittest.TestCase):
             [d["target"]["providerInstanceId"] for d in t3_debate["delegates"]],
             ["codex", "claudeAgent"],
         )
-        self.assertEqual(t3_debate["delegates"][1]["target"]["model"], "claude-opus-5-5")
+        self.assertEqual(t3_debate["delegates"][1]["target"]["model"], "claude-opus-5-6")
         self.assertEqual(t3_debate["synthesizer"]["target"]["providerInstanceId"], "antigravity")
         self.assertEqual(t3_debate["synthesizer"]["target"]["options"], {"thought_level": "high"})
 
@@ -480,7 +498,7 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(set(tern_par_cf.keys()), {"status", "task", "slot", "model", "effort", "reason"})
         t3_par_cf = routing.resolve_route("debate", requested_effort="xhigh", unavailable=("astra",), runtime="t3")
         self.assertEqual((t3_par_cf["status"], t3_par_cf["slot"], t3_par_cf["provider"], t3_par_cf["model"]),
-                         ("confirm", "opus", "claudeAgent", "claude-opus-5-5"))
+                         ("confirm", "opus", "claudeAgent", "claude-opus-5-6"))
 
         # CLI --runtime t3 works for both JSON and text output
         buf = io.StringIO()
@@ -489,14 +507,14 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         doc = json.loads(buf.getvalue())
         self.assertEqual(doc["target"]["providerInstanceId"], "claudeAgent")
-        self.assertEqual(doc["target"]["model"], "claude-opus-5-5")
+        self.assertEqual(doc["target"]["model"], "claude-opus-5-6")
 
         buf2 = io.StringIO()
         with contextlib.redirect_stdout(buf2):
             rc2 = cli.main(["route", "judge_test", "--runtime", "t3", "--author", "openai"])
         self.assertEqual(rc2, 0)
         self.assertIn("[t3]", buf2.getvalue())
-        self.assertIn("claudeAgent/claude-opus-5-5", buf2.getvalue())
+        self.assertIn("claudeAgent/claude-opus-5-6", buf2.getvalue())
         self.assertIn("isolation=worktree", buf2.getvalue())
 
 

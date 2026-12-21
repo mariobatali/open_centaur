@@ -12,13 +12,13 @@ Applies to Gemini (`agy`/`antigravity`), GPT (`codex`), and Claude (`claude`/`cl
 Call `orchestrator_capabilities` once per thread **before** printing the dispatch header or spawning. In Tern, check `available`/`quota_exhausted`/`unavailable_providers`; in T3 Code, check `canRunChildTask`/`constraints` (fall back on quota errors). Never list or spawn an unavailable/exhausted provider (pass `--unavailable` and fall back down the route chain). **Use ONLY the active panel in `core/routes.toml`** (edit there, then run `uv run centaur sync-rules`).
 
 <!-- ROUTES:BEGIN generated from core/routes.toml -->
-Registry (`core/routes.toml` · `uv run centaur route <task>`): **`neon`**=`agy/gemini-4-neon` · **`helium`**=`agy/gemini-helium` · **`astra`**=`codex/gpt-6.3-astra` · **`opus`**=`claude/opus`
-T3 Code (`--runtime t3` · `delegate_task`): **`neon`**=`antigravity/gemini-4-neon` (`thought_level`) · **`helium`**=`antigravity/gemini-helium` (`thought_level`) · **`astra`**=`codex/gpt-6.3-astra` (`reasoningEffort`) · **`opus`**=`claudeAgent/claude-opus-5-5` (`effort`)
+Registry (`core/routes.toml` · `uv run centaur route <task>`): **`neon`**=`agy/gemini-4-neon` · **`helium`**=`agy/gemini-helium` · **`astra`**=`codex/gpt-6.3-astra` · **`opus`**=`claude/claude-opus-5-6` · **`sonnet`**=`claude/claude-sonnet-5-6`
+T3 Code (`--runtime t3` · `delegate_task`): **`neon`**=`antigravity/gemini-4-neon` (`thought_level`) · **`helium`**=`antigravity/gemini-helium` (`thought_level`) · **`astra`**=`codex/gpt-6.3-astra` (`reasoningEffort`) · **`opus`**=`claudeAgent/claude-opus-5-6` (`effort`) · **`sonnet`**=`claudeAgent/claude-sonnet-5-6` (`effort`)
 
 | Task | Primary → fallback | Access / WT |
 |---|---|---|
 | **quick** — Trivial lookup / 1-line edit | Lead directly (no delegate) | — |
-| **scan** — Repo scan / logs / survey (<=15 lines) | `astra` low → `opus` low → `helium` low | `read` / `false` |
+| **scan** — Repo scan / logs / survey (<=15 lines) | `sonnet` low → `astra` low → `helium` low | `read` / `false` |
 | **plan** — Architecture / multi-slice plan / ambiguous intent | `neon` high → `opus` high → `astra` high | `read` / `false` |
 | **build** — Routine build / tests / REVISE repair | `astra` medium → `opus` medium → `helium` medium | `write` / `true` |
 | **complex** — Tricky bug / dense refactor / escalation | `opus` high → `astra` high → `helium` high | `write` / `true` |
@@ -49,7 +49,7 @@ Match org structure to the task (ASRI, 2026) — full runbooks in **`ams-debate`
 4. **Backtrack:** after 2 failures in one approach, revert to last clean commit, challenge a core assumption, hand off to Active Partner Lead.
 
 ## Dispatch header
-Print **after** checking `orchestrator_capabilities` (skip any exhausted/unavailable provider), then start immediately (owner says `"wait"` to stop). Always use shorthand model names (`neon`, `helium`, `astra`, `opus`) — never bare provider names (`codex`, `claude`, `agy`):
+Print **after** checking `orchestrator_capabilities` (skip any exhausted/unavailable provider), then start immediately (owner says `"wait"` to stop). Always use shorthand model names (`neon`, `helium`, `astra`, `opus`, `sonnet`) — never bare provider names (`codex`, `claude`, `agy`):
 ```text
 ✦ Centaur Style · <mode> (<Tern|T3|OMP>, <trigger>)
 ◈ Lead: <neon|helium|astra|opus> (<effort>) — <quota/fit tip> · <size: light|moderate|heavy> · est. Neon turns: <n>

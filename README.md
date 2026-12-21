@@ -97,6 +97,7 @@ uv run centaur check
 The tests also block personal home-directory paths from shipping in the rules, overlays, and figures, and keep `core/FLOW.md` under 10 KB.
 
 ## Changelog
+- **1.4.2**: Claude moves to 5.6 with exact model IDs in both runtimes (the CLI's `opus` alias still resolved to 5.5). New `sonnet` slot leads `scan`.
 - **1.4.1**: Replaced retired `gemini-4-hydrogen` with `gemini-helium` across the 4-model panel (`gemini-4-neon`, `gemini-helium`, `gpt-6.3-astra`, `opus`), skills, docs, diagrams, and regression tests.
 - **1.4.0**: Renamed to `centaur_style` (GitHub repo, T3 project, Python project `centaur-style`, package `centaur_style`; the CLI is still `centaur`). Engineering cleanup: shared `fsutil` (links, atomic writes) and `report.Audit` (one check-vs-install policy) replace about ten copy-pasted branches; theme sync moved out of `bootstrap`; `sys1` primitives own their prompts and decisions; the CLI shares `--profile`/`--check` options.
 - **1.3.0**: Renamed from `centaur_t3` to `centaur`. Rule blocks are now `CENTAUR:BEGIN/END` and the saved profile file is `~/.centaur_profile`. Old `CENTAUR_T3` blocks and `~/.centaur_t3_profile` are still recognized and migrate on the next `sync-rules`.

@@ -38,7 +38,7 @@ justify is a regression: it costs context and buys nothing.
    **champion commit**, measured baseline, and **rejected/confounded basins**
    before proposing another round.
 2. Offload raw trace harvesting (`t3_thread_read` on recent threads, `git log`,
-   failed checks) to a cheap `gpt-6.3-astra` (`low`), `opus` (`low`), or
+   failed checks) to a cheap `sonnet` (`low`), `gpt-6.3-astra` (`low`), or
    `gemini-helium` (`low`/`medium`) delegate returning a **≤ 15-line failure dossier** citing exact
    divergences (never guess failures hypothetically, and never dump raw logs
    into a Neon lead).

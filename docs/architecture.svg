@@ -96,9 +96,9 @@
   <text x="318" y="333" class="kicker" fill="#fbbf24">2B · Builders (3-Family Pool)</text>
   <text x="318" y="352" class="title">Isolated Worktrees &amp; Repairs</text>
   <text x="318" y="372" class="code mono">Codex : gpt-6.3-astra (low/med/hi)</text>
-  <text x="318" y="392" class="code mono">Claude: opus 5.5 (low/med/high)</text>
+  <text x="318" y="392" class="code mono">Claude: opus 5.6 / sonnet 5.6</text>
   <text x="318" y="412" class="code mono">Gemini: helium (low/med fallback)</text>
-  <text x="318" y="438" class="muted">4 models only · vary effort · no chains</text>
+  <text x="318" y="438" class="muted">5 models only · vary effort · no chains</text>
 
   <!-- Stage 3: Independent Judge -->
   <rect x="614" y="202" width="232" height="236" rx="12" fill="#131c31" stroke="#34d399" stroke-width="1.7"/>
