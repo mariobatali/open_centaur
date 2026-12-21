@@ -97,6 +97,7 @@ uv run centaur check
 The tests also block personal home-directory paths from shipping in the rules, overlays, and figures, and keep `core/FLOW.md` under 10 KB.
 
 ## Changelog
+- **1.5.0**: One source for changing facts. `centaur route` checks live quota through a probe your profile names, needs more headroom for long jobs, and `--slices N` puts parallel builders on different providers. Profiles can add `machine.json` (repos, active branches, push policy, generated blocks) and `overlay.<tool>.md`. OMP extensions get the panel as `~/.omp/agent/centaur-panel.json`. Shared rules are shorter, and delegates are told not to delegate.
 - **1.4.2**: Claude moves to 5.6 with exact model IDs in both runtimes (the CLI's `opus` alias still resolved to 5.5). New `sonnet` slot leads `scan`.
 - **1.4.1**: Replaced retired `gemini-4-hydrogen` with `gemini-helium` across the 4-model panel (`gemini-4-neon`, `gemini-helium`, `gpt-6.3-astra`, `opus`), skills, docs, diagrams, and regression tests.
 - **1.4.0**: Renamed to `centaur_style` (GitHub repo, T3 project, Python project `centaur-style`, package `centaur_style`; the CLI is still `centaur`). Engineering cleanup: shared `fsutil` (links, atomic writes) and `report.Audit` (one check-vs-install policy) replace about ten copy-pasted branches; theme sync moved out of `bootstrap`; `sys1` primitives own their prompts and decisions; the CLI shares `--profile`/`--check` options.

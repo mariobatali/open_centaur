@@ -8,6 +8,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+from centaur_style import quota as quota_mod
 from centaur_style.paths import get_repo_root
 
 ROUTES_BEGIN = "<!-- ROUTES:BEGIN generated from core/routes.toml -->"
@@ -31,7 +32,7 @@ def load_routes(repo_root: Path | None = None) -> dict[str, Any]:
     return data
 
 
-def _parse_ref(ref: str) -> tuple[str, str]:
+def parse_ref(ref: str) -> tuple[str, str]:
     if ":" not in ref:
         raise ValueError(f"Invalid route entry {ref!r}; expected SLOT:effort")
     slot, effort = ref.split(":", 1)
@@ -45,6 +46,11 @@ def validate_routes(data: dict[str, Any]) -> None:
     retired = {str(m).lower() for m in data.get("retired") or ()}
     if not slots or not tasks:
         raise ValueError("routes.toml must define non-empty [slots] and [tasks]")
+
+    for scope, limits in (("[quota]", data.get("quota") or {}), *((f"Task {t!r}", s) for t, s in tasks.items())):
+        for key in ("session_max", "week_max"):
+            if key in limits and not (isinstance(limits[key], (int, float)) and 0 < limits[key] <= 100):
+                raise ValueError(f"{scope} {key} must be a percentage from 1 to 100")
 
     t3_slots: list[str] = []
     for sid, spec in slots.items():
@@ -89,7 +95,7 @@ def validate_routes(data: dict[str, Any]) -> None:
         if not refs:
             raise ValueError(f"Task {tid!r} must define chain, parallel, or direct=true")
         for ref in refs:
-            sid, effort = _parse_ref(ref)
+            sid, effort = parse_ref(ref)
             if sid not in slots:
                 raise ValueError(f"Task {tid!r} references unknown slot {sid!r}")
             allowed = set(slots[sid].get("efforts") or ())
@@ -138,6 +144,8 @@ def _build_dispatch(
             "family": spec["family"],
             "model": model,
             "effort": effort,
+            # T3 has no read-only mode: "read" is an instruction for the brief, not a sandbox.
+            "access": tspec.get("access", "read"),
             "isolation": "worktree" if tspec.get("worktree") else "shared",
             "target": {
                 "providerInstanceId": provider,
@@ -189,7 +197,7 @@ def _build_confirm(
     return out
 
 
-def resolve_route(
+def _resolve(
     task: str,
     *,
     author_family: str | None = None,
@@ -247,7 +255,7 @@ def resolve_route(
     if tspec.get("parallel"):
         delegates = []
         for ref in tspec["parallel"]:
-            sid, eff = _parse_ref(ref)
+            sid, eff = parse_ref(ref)
             spec = slots[sid]
             eff = requested_effort or eff
             if _is_unavail(sid, spec):
@@ -273,7 +281,7 @@ def resolve_route(
         synth_ref = tspec.get("synthesizer")
         synth = None
         if synth_ref:
-            s_id, s_eff = _parse_ref(synth_ref)
+            s_id, s_eff = parse_ref(synth_ref)
             s_spec = slots[s_id]
             if not _is_unavail(s_id, s_spec) and _slot_supports_effort(s_id, s_spec, s_eff, available_efforts):
                 synth = _build_dispatch(s_id, s_spec, s_eff, tspec, runtime=rt)
@@ -289,7 +297,7 @@ def resolve_route(
     # Hard confirmation gate if an explicit high-cost effort was requested
     if requested_effort:
         for ref in chain:
-            sid, _ = _parse_ref(ref)
+            sid, _ = parse_ref(ref)
             spec = slots[sid]
             if _is_unavail(sid, spec):
                 continue
@@ -299,7 +307,7 @@ def resolve_route(
 
     same_family_candidates: list[tuple[int, str, dict[str, Any], str]] = []
     for idx, ref in enumerate(chain):
-        sid, base_eff = _parse_ref(ref)
+        sid, base_eff = parse_ref(ref)
         spec = slots[sid]
         eff = requested_effort or (tspec.get("dense_effort") if dense and tspec.get("dense_effort") else base_eff)
         if _is_unavail(sid, spec):
@@ -325,13 +333,85 @@ def resolve_route(
     return out
 
 
+def _quota_blocks(
+    data: dict[str, Any], task: str, quota: dict[str, dict[str, Any]] | None
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Providers to skip, as {provider: reason}: with this task's headroom, and only when truly near empty."""
+    base = {k: float(v) for k, v in (data.get("quota") or {}).items()}
+    own = data["tasks"].get(task, {})
+    wanted = {**base, **{k: float(own[k]) for k in ("session_max", "week_max") if k in own}}
+
+    def blocked(limits: dict[str, float]) -> dict[str, str]:
+        found = {name: quota_mod.over_limit(reading, limits) for name, reading in (quota or {}).items()}
+        return {name: why for name, why in found.items() if why}
+
+    return blocked(wanted), blocked(base)
+
+
+def resolve_route(
+    task: str,
+    *,
+    unavailable: tuple[str, ...] | list[str] | set[str] = (),
+    quota: dict[str, dict[str, Any]] | None = None,
+    slices: int = 1,
+    routes: dict[str, Any] | None = None,
+    **options: Any,
+) -> dict[str, Any]:
+    """Resolve a task, skipping providers whose live quota is too low to finish it.
+
+    `slices` > 1 asks for that many parallel delegates, each on a different provider, so one
+    empty quota can't kill the whole batch.
+    """
+    if slices < 1:
+        raise ValueError("slices must be at least 1")
+    data = routes if routes is not None else load_routes()
+    roomy, near_empty = _quota_blocks(data, task, quota)
+
+    def attempt(used: list[str]) -> dict[str, Any]:
+        res = _resolve(task, unavailable=[*unavailable, *used, *roomy], routes=data, **options)
+        if res["status"] == "blocked" and len(near_empty) < len(roomy):
+            # Nobody has comfortable headroom: take whoever can still run, and say so.
+            res = _resolve(task, unavailable=[*unavailable, *used, *near_empty], routes=data, **options)
+            if res["status"] == "ok":
+                res["low_headroom"] = True
+        return res
+
+    out = attempt([])
+    if slices > 1 and out["status"] == "ok" and "delegates" not in out:
+        placed, used = [], []
+        res = out
+        while res["status"] == "ok" and len(placed) < slices:
+            placed.append(res)
+            used.append(str(data["slots"][res["slot"]]["provider"]))
+            res = attempt(used)
+        out = {"status": "ok", "task": task, "slices": placed, "unplaced": slices - len(placed)}
+        if "runtime" in placed[0]:
+            out["runtime"] = placed[0]["runtime"]
+    if quota is not None:
+        out["quota"] = quota
+        out["skipped"] = roomy
+    return out
+
+
+def panel(data: dict[str, Any]) -> dict[str, Any]:
+    """The Tern-side panel as plain JSON, for tools that can't parse TOML."""
+    models: dict[str, list[str]] = {}
+    for spec in data["slots"].values():
+        models.setdefault(str(spec["provider"]), []).append(str(spec["model"]))
+    return {
+        "models": models,
+        "slots": {sid: f"{s['provider']}/{s['model']}" for sid, s in data["slots"].items()},
+        "routes": {tid: list(t["chain"]) for tid, t in data["tasks"].items() if t.get("chain")},
+    }
+
+
 def render_flow_section(data: dict[str, Any]) -> str:
     """Render the compact Models + Deterministic Delegation Playbook block for core/FLOW.md."""
     slots: dict[str, dict[str, Any]] = data["slots"]
     tasks: dict[str, dict[str, Any]] = data["tasks"]
 
     def fmt_ref(ref: str) -> str:
-        sid, eff = _parse_ref(ref)
+        sid, eff = parse_ref(ref)
         return f"`{sid}` {eff}"
 
     bindings = " · ".join(
@@ -339,14 +419,14 @@ def render_flow_section(data: dict[str, Any]) -> str:
     )
     lines = [
         ROUTES_BEGIN,
-        f"Registry (`core/routes.toml` · `uv run centaur route <task>`): {bindings}",
+        f"Tern (`centaur route <task>`): {bindings}",
     ]
     if all(isinstance(s.get("t3"), dict) for s in slots.values()):
         t3_bindings = " · ".join(
             f"**`{sid}`**=`{s['t3']['provider']}/{s['t3']['model']}` (`{s['t3']['effort_key']}`)"
             for sid, s in slots.items()
         )
-        lines.append(f"T3 Code (`--runtime t3` · `delegate_task`): {t3_bindings}")
+        lines.append(f"T3 Code (`centaur route <task> --runtime t3`): {t3_bindings}")
     lines.extend([
         "",
         "| Task | Primary → fallback | Access / WT |",
@@ -397,18 +477,32 @@ def sync_flow_routes(repo_root: Path | None = None, *, check: bool = False) -> b
 def _format_t3_dispatch(d: dict[str, Any]) -> str:
     opts = ", ".join(f"{k}={v}" for k, v in d["target"]["options"].items())
     role = f", role={d['role']}" if d.get("role") else ""
-    return f"{d['provider']}/{d['model']} ({opts}, isolation={d['isolation']}{role})"
+    return f"{d['provider']}/{d['model']} ({opts}, access={d['access']}, isolation={d['isolation']}{role})"
 
 
 def format_cli_route(res: dict[str, Any], *, as_json: bool = False) -> str:
     if as_json:
         return json.dumps(res, indent=2)
+    lines = [_format_route(res)]
+    if res.get("quota"):
+        lines.append(f"quota: {quota_mod.describe(res['quota'])}")
+    if res.get("skipped"):
+        lines.append("skipped: " + "; ".join(f"{name}: {why}" for name, why in res["skipped"].items()))
+    return "\n".join(lines)
+
+
+def _format_route(res: dict[str, Any]) -> str:
     st = res["status"]
     rt_tag = " [t3]" if res.get("runtime") == "t3" else ""
     if st == "direct":
         return f"DIRECT ({res['task']}){rt_tag}: {res['reason']}"
     if st in {"confirm", "blocked"}:
         return f"{st.upper()} ({res['task']}){rt_tag}: {res['reason']}"
+    if "slices" in res:
+        rows = [f"  slice {i}: {_format_route(s)}" for i, s in enumerate(res["slices"], 1)]
+        if res["unplaced"]:
+            rows.append(f"  {res['unplaced']} more: run after one of these finishes (no other provider has room)")
+        return "\n".join([f"OK ({res['task']}){rt_tag}: {len(res['slices'])} parallel slice(s), one per provider", *rows])
     if "delegates" in res:
         if res.get("runtime") == "t3":
             parts = [_format_t3_dispatch(d) for d in res["delegates"]]
@@ -420,6 +514,7 @@ def format_cli_route(res: dict[str, Any], *, as_json: bool = False) -> str:
         syn_s = f" -> synth {syn['provider']}/{syn['model']} ({syn['effort']})" if syn else ""
         return f"OK ({res['task']}): " + " + ".join(parts) + syn_s
     fb = " [fallback]" if res.get("fallback_used") else ""
+    fb += " [low headroom: keep it short, commit often]" if res.get("low_headroom") else ""
     if res.get("runtime") == "t3":
         return f"OK ({res['task']}){rt_tag}{fb}: {_format_t3_dispatch(res)}"
     tier = f", tier={res['service_tier']}" if res.get("service_tier") else ""

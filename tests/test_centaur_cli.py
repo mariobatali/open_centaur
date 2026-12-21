@@ -318,6 +318,12 @@ with (
 
 
 class RoutingTests(unittest.TestCase):
+    def setUp(self):
+        # These tests pin the policy itself, so never read this machine's live quota.
+        live = patch.object(cli, "_live_quota", return_value=None)
+        live.start()
+        self.addCleanup(live.stop)
+
     def test_routes_registry_valid_and_in_sync_with_flow(self):
         data = routing.load_routes(REPO_ROOT)
         self.assertFalse(

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
+from centaur_style import machine as machine_mod
 from centaur_style.fsutil import atomic_write_text, is_link
 from centaur_style.paths import (
     check_not_linked_worktree,
@@ -17,7 +19,7 @@ from centaur_style.paths import (
     omp_installed,
 )
 from centaur_style.report import Audit, status
-from centaur_style.routing import sync_flow_routes
+from centaur_style.routing import load_routes, panel, sync_flow_routes
 
 MARKER = "CENTAUR"
 # Older installs wrote these names; they are still recognized and replaced in place.
@@ -38,8 +40,13 @@ def compose_rules(
     profile: str | None = None,
     repo_root: Path | None = None,
     home: Path | None = None,
+    harness: str | None = None,
 ) -> tuple[str, str]:
-    """Return (resolved_profile_name, full marker block) for core/FLOW.md + overlay."""
+    """Return (resolved_profile_name, full marker block) for core/FLOW.md + overlay.
+
+    `overlay.<harness>.md` is added only for that harness, so rules for one tool
+    don't cost every other tool's sessions.
+    """
     r_root = (repo_root or get_repo_root()).resolve()
     prof = detect_profile(profile, repo_root=r_root, home=home or get_home())
 
@@ -48,8 +55,9 @@ def compose_rules(
         raise FileNotFoundError(f"Missing core rules file: {flow_path}")
     parts = [_read_lf(flow_path).rstrip()]
     prof_dir = get_profile_dir(prof, repo_root=r_root)
-    if prof_dir is not None and (prof_dir / "overlay.md").is_file():
-        parts.append(_read_lf(prof_dir / "overlay.md").rstrip())
+    for name in ("overlay.md", f"overlay.{harness}.md" if harness else None):
+        if prof_dir is not None and name and (prof_dir / name).is_file():
+            parts.append(_read_lf(prof_dir / name).rstrip())
 
     body = "\n\n".join(parts)
     if MARKER_TOKEN.search(body):
@@ -93,6 +101,12 @@ def get_rule_targets(home: Path | None = None) -> list[Path]:
     return targets
 
 
+def harness_of(target: Path) -> str | None:
+    """`claude`, `gemini`, `codex` or `omp`, from the target's dot-folder in home."""
+    known = (".claude", ".gemini", ".codex", ".omp")
+    return next((part[1:] for part in reversed(target.parts) if part in known), None)
+
+
 def apply_marker_block(existing: str, block: str) -> str:
     """Replace the one existing marker block (current or legacy name), or append cleanly."""
     normalized = existing.replace("\r\n", "\n")
@@ -103,6 +117,25 @@ def apply_marker_block(existing: str, block: str) -> str:
     if normalized.strip():
         return normalized.rstrip() + "\n\n" + block + "\n"
     return block + "\n"
+
+
+def _generated_files(prof: str, r_root: Path, home: Path | None) -> list[tuple[Path, str]]:
+    """Files other tools read, rendered from core/routes.toml and the profile's machine.json."""
+    if not (r_root / "core" / "routes.toml").is_file():
+        return []
+    routes = load_routes(r_root)
+    out = []
+    machine = machine_mod.load_machine(get_profile_dir(prof, repo_root=r_root))
+    if machine is not None:
+        rendered = machine_mod.render_generated(machine, routes, get_workspace_root(r_root))
+        out += [(path, wanted) for path, _, wanted in rendered]
+    # OMP extensions can't parse TOML, so give them the panel as JSON beside their rules file.
+    out += [
+        (target.parent / "centaur-panel.json", json.dumps(panel(routes), indent=2) + "\n")
+        for target in get_rule_targets(home=home)
+        if harness_of(target) == "omp"
+    ]
+    return out
 
 
 def sync_rules(
@@ -121,10 +154,17 @@ def sync_rules(
     if guard_worktree and not check:
         check_not_linked_worktree(r_root)
     routes_drifted = sync_flow_routes(r_root, check=check)
-    prof, block = compose_rules(profile=profile, repo_root=r_root, home=home)
+    prof, _ = compose_rules(profile=profile, repo_root=r_root, home=home)
 
     changes = []
+    for target, new in _generated_files(prof, r_root, home):
+        old = _read_lf(target) if target.is_file() else ""
+        if new == old:
+            status("current", str(target))
+        else:
+            changes.append((target, new))
     for target in get_rule_targets(home=home):
+        _, block = compose_rules(profile=profile, repo_root=r_root, home=home, harness=harness_of(target))
         if is_link(target) or (target.exists() and not target.is_file()):
             raise ValueError(f"Expected regular rules file: {target}")
         old = _read_lf(target) if target.is_file() else ""

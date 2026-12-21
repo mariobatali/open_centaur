@@ -11,6 +11,12 @@ retired = [
   "gemini-4-hydrogen",
 ]
 
+# Skip a provider once it has used this much of its 5-hour (session) or 7-day (week) window.
+# Tasks that run long set a lower session_max, because running out mid-job wastes the whole job.
+[quota]
+session_max = 95
+week_max = 97
+
 [slots.neon]
 role = "Planner / Final Verdict"
 provider = "agy"
@@ -105,6 +111,7 @@ t3_role = "design"
 [tasks.build]
 label = "Routine build / tests / REVISE repair"
 chain = ["astra:medium", "opus:medium", "helium:medium"]
+session_max = 80
 access = "write"
 worktree = true
 t3_role = "implementation"
@@ -112,6 +119,7 @@ t3_role = "implementation"
 [tasks.complex]
 label = "Tricky bug / dense refactor / escalation"
 chain = ["opus:high", "astra:high", "helium:high"]
+session_max = 80
 access = "write"
 worktree = true
 t3_role = "implementation"

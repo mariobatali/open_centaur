@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from centaur_style import __version__, bootstrap, paths, routing, rules, skills, sys1, wiki
+from centaur_style import __version__, bootstrap, machine, paths, quota, routing, rules, skills, sys1, wiki
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -51,11 +51,27 @@ def build_parser() -> argparse.ArgumentParser:
     p_route.add_argument("--effort", help="Explicit effort override (checked against slot capabilities and confirm gates)")
     p_route.add_argument("--dense", action="store_true", help="Use dense effort tier when task defines one (e.g. eyecheck)")
     p_route.add_argument("--allow-same-family", action="store_true", help="Allow fresh isolated same-family fallback if all other families are dry")
+    p_route.add_argument("--slices", type=int, default=1, help="Parallel delegates to place, each on a different provider")
+    p_route.add_argument("--no-quota", action="store_true", help="Skip the live quota check named in the profile's machine.json")
     p_route.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
 
     # Listed for --help only; arguments pass straight through to sys1.main.
     sub.add_parser("sys1", help="Run local multimodal System-1 decision engine", add_help=False)
     return ap
+
+
+def _live_quota() -> dict | None:
+    """Quota for routing. Any problem here only costs the check, never the route."""
+    try:
+        facts = machine.load_machine(paths.get_profile_dir(paths.detect_profile()))
+        command = (facts or {}).get("quota_command")
+        reading = quota.read_quota(command, paths.get_workspace_root())
+    except (OSError, ValueError) as exc:
+        print(f"centaur: quota check skipped: {exc}", file=sys.stderr)
+        return None
+    if command and reading is None:
+        print("centaur: quota unknown (the probe failed); fall back down the chain on quota errors", file=sys.stderr)
+    return reading
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -90,6 +106,8 @@ def _dispatch(argv: list[str]) -> int:
             dense=args.dense,
             allow_same_family_isolated=args.allow_same_family,
             runtime=args.runtime,
+            slices=args.slices,
+            quota=None if args.no_quota else _live_quota(),
         )
         print(routing.format_cli_route(res, as_json=args.json))
         return 0 if res["status"] in {"ok", "direct"} else 2
