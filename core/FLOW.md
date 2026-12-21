@@ -9,29 +9,29 @@ Applies to Gemini (`agy`/`antigravity`), GPT (`codex`), and Claude (`claude`/`cl
 - End user-visible changes with one copy-paste verification command and the specific difference to look, listen, or feel for.
 
 ## Models & Deterministic Delegation Playbook
-Call `orchestrator_capabilities` once per thread before delegating. **Use ONLY the active panel in `core/routes.toml`** (edit model IDs/efforts there, then run `uv run centaur sync-rules`).
+Call `orchestrator_capabilities` once per thread **before** printing the dispatch header or spawning. Check `available`, `quota_exhausted`, and `unavailable_providers` — never list or spawn an exhausted provider (pass `unavailable_providers` to `--unavailable` and fall back down the route chain). **Use ONLY the active panel in `core/routes.toml`** (edit model IDs/efforts there, then run `uv run centaur sync-rules`).
 
 <!-- ROUTES:BEGIN generated from core/routes.toml -->
-Registry (`core/routes.toml` · `uv run centaur route <task>`): **`neon`**=`agy/gemini-4-neon` · **`helium`**=`agy/gemini-helium` · **`codex`**=`codex/gpt-6.3-astra` · **`claude`**=`claude/opus`
+Registry (`core/routes.toml` · `uv run centaur route <task>`): **`neon`**=`agy/gemini-4-neon` · **`helium`**=`agy/gemini-helium` · **`astra`**=`codex/gpt-6.3-astra` · **`opus`**=`claude/opus`
 
 | Task | Primary → fallback | Access / WT |
 |---|---|---|
 | **quick** — Trivial lookup / 1-line edit | Lead directly (no delegate) | — |
-| **scan** — Repo scan / logs / survey (<=15 lines) | `codex` low → `claude` low → `helium` low | `read` / `false` |
-| **plan** — Architecture / multi-slice plan / ambiguous intent | `neon` high → `claude` high → `codex` high | `read` / `false` |
-| **build** — Routine build / tests / REVISE repair | `codex` medium → `claude` medium → `helium` medium | `write` / `true` |
-| **complex** — Tricky bug / dense refactor / escalation | `claude` high → `codex` high → `helium` high | `write` / `true` |
-| **debate** — Decoupled exploration (`ams-debate`) | Isolated `codex` high + `claude` high, synth `neon` high | `read` / `false` |
-| **eyecheck** — Visual / UI / prose critique (after `$0` `sys1`) | `codex` medium → `claude` medium *(`high` dense)* | `read` / `false` |
-| **judge_static** — Static diff `ams-judge` (no tests) | `helium` high → `codex` high → `claude` high *(≠ author)* | `read` / `false` |
-| **judge_test** — Test-running `ams-judge` + counterfactual | `claude` medium → `codex` high → `helium` high *(≠ author)* | `write` / `true` |
-| **verdict** — High-stakes merge / final verdict (once) | `neon` high → `claude` high → `codex` high *(≠ author)* | `read` / `false` |
+| **scan** — Repo scan / logs / survey (<=15 lines) | `astra` low → `opus` low → `helium` low | `read` / `false` |
+| **plan** — Architecture / multi-slice plan / ambiguous intent | `neon` high → `opus` high → `astra` high | `read` / `false` |
+| **build** — Routine build / tests / REVISE repair | `astra` medium → `opus` medium → `helium` medium | `write` / `true` |
+| **complex** — Tricky bug / dense refactor / escalation | `opus` high → `astra` high → `helium` high | `write` / `true` |
+| **debate** — Decoupled exploration (`ams-debate`) | Isolated `astra` high + `opus` high, synth `neon` high | `read` / `false` |
+| **eyecheck** — Visual / UI / prose critique (after `$0` `sys1`) | `astra` medium → `opus` medium *(`high` dense)* | `read` / `false` |
+| **judge_static** — Static diff `ams-judge` (no tests) | `helium` high → `astra` high → `opus` high *(≠ author)* | `read` / `false` |
+| **judge_test** — Test-running `ams-judge` + counterfactual | `opus` medium → `astra` high → `helium` high *(≠ author)* | `write` / `true` |
+| **verdict** — High-stakes merge / final verdict (once) | `neon` high → `opus` high → `astra` high *(≠ author)* | `read` / `false` |
 <!-- ROUTES:END -->
 
 - **Precedence:** `Safety/Quota Gates` → `Repo AGENTS.md override` → `Task row above` → **ambiguous/mixed intent defaults to `plan` (`neon` high)**.
 - **Explicit options:** Always pass `effort` explicitly (`codex` defaults to `low` otherwise; keep `serviceTier: "default"`). Option keys — Tern: `effort`; T3 Code: `antigravity`→`thought_level`, `codex`→`reasoningEffort`, `claudeAgent`→`effort`.
-- **Hard gates & quota:** Ask before `codex` `xhigh`/`max`/`ultra` (even if requested), 4+ delegates, or destructive/public actions. Preserve `neon`: no double-Neon (use `helium` high for routine judging; reserve `neon` high for planning and 1 final verdict; ≤4–6 Neon turns/milestone).
-- **Parallel & escalation:** Split parallel slices across families (`codex` medium + `claude` medium, `worktree: true`). After 1st failure, retry once or escalate to `high` on the other partner; after 2 failures, backtrack and escalate root-cause to `neon` high.
+- **Hard gates & quota:** Ask before `astra` (`codex`) `xhigh`/`max`/`ultra` (even if requested), 4+ delegates, or destructive/public actions. Preserve `neon`: no double-Neon (use `helium` high for routine judging; reserve `neon` high for planning and 1 final verdict; ≤4–6 Neon turns/milestone).
+- **Parallel & escalation:** Split parallel slices across families (`astra` medium + `opus` medium, `worktree: true`). After 1st failure, retry once or escalate to `high` on the other partner; after 2 failures, backtrack and escalate root-cause to `neon` high.
 - **Independent judging:** Exhaust eligible cross-family judges (`≠ author`) before fresh isolated same-model review; never self-review. `access="read"` cannot run test suites — commit first and use `access="write", worktree=true` for `judge_test` (or pass raw host test output).
 
 ## Runtime Lanes
@@ -48,16 +48,16 @@ Match org structure to the task (ASRI, 2026) — full runbooks in **`ams-debate`
 4. **Backtrack:** after 2 failures in one approach, revert to last clean commit, challenge a core assumption, hand off to Active Partner Lead.
 
 ## Dispatch header
-Print before starting delegates, then start immediately (owner says `"wait"` to stop):
+Print **after** checking `orchestrator_capabilities` (skip any exhausted/unavailable provider), then start immediately (owner says `"wait"` to stop). Always use shorthand model names (`neon`, `helium`, `astra`, `opus`) — never bare provider names (`codex`, `claude`, `agy`):
 ```text
 ✦ Centaur Style · <mode> (<Tern|T3|OMP>, <trigger>)
-◈ Lead: <model> (<effort>) — <quota/fit tip> · <size: light|moderate|heavy> · est. Neon turns: <n>
-◇ Topology: <single|parallel-worktrees|staged-pipeline|decoupled-explore> · Partner: <active partner>
+◈ Lead: <neon|helium|astra|opus> (<effort>) — <quota/fit tip> · <size: light|moderate|heavy> · est. Neon turns: <n>
+◇ Topology: <single|parallel-worktrees|staged-pipeline|decoupled-explore> · Partner: <neon|helium|astra|opus>
 ↳ Delegates (<n>):
-  1. <model> (<effort>, worktree|shared): <scope>
-✧ Judge: <cross-family judge> (independent diff + counterfactual check)
+  1. <neon|helium|astra|opus> (<effort>, worktree|shared): <scope>
+✧ Judge: <neon|helium|astra|opus> (independent diff + counterfactual check)
 ```
-Ask first only for: Codex `xhigh`/`max`/`ultra`/`priority` without headroom, 4+ delegates, or destructive/public actions (force-push, deleting data/branches, public push, release).
+Ask first only for: `astra` (`codex`) `xhigh`/`max`/`ultra`/`priority` without headroom, 4+ delegates, or destructive/public actions (force-push, deleting data/branches, public push, release).
 
 ## Modes (inferred; `flow:*` overrides optional)
 - **`build`**: topology → execute → checks → `ams-judge` + counterfactual → fix real findings yourself.

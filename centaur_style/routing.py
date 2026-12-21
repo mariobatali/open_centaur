@@ -132,6 +132,7 @@ def resolve_route(
             sid.lower() in unavail
             or spec["provider"].lower() in unavail
             or spec["family"].lower() in unavail
+            or spec["model"].lower() in unavail
         )
 
     # Parallel multi-explorer task (e.g. ams-debate)
@@ -194,7 +195,7 @@ def resolve_route(
         sid, base_eff = _parse_ref(ref)
         spec = slots[sid]
         eff = requested_effort or (tspec.get("dense_effort") if dense and tspec.get("dense_effort") else base_eff)
-        if sid in unavail or spec["provider"] in unavail or spec["family"] in unavail:
+        if _is_unavail(sid, spec):
             continue
         if not _slot_supports_effort(sid, spec, eff, available_efforts):
             continue

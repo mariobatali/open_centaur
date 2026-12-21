@@ -26,8 +26,8 @@ model = "gemini-helium"
 efforts = ["low", "medium", "high"]
 default_effort = "medium"
 
-[slots.codex]
-role = "Codex Builder / Scanner"
+[slots.astra]
+role = "Astra Builder / Scanner"
 provider = "codex"
 family = "openai"
 model = "gpt-6.3-astra"
@@ -36,8 +36,8 @@ confirm_efforts = ["xhigh", "max", "ultra"]
 default_effort = "medium"
 service_tier = "default"
 
-[slots.claude]
-role = "Claude Complex Builder / Test Judge"
+[slots.opus]
+role = "Opus Complex Builder / Test Judge"
 provider = "claude"
 family = "anthropic"
 model = "opus"
@@ -53,59 +53,59 @@ worktree = false
 
 [tasks.scan]
 label = "Repo scan / logs / survey (<=15 lines)"
-chain = ["codex:low", "claude:low", "helium:low"]
+chain = ["astra:low", "opus:low", "helium:low"]
 access = "read"
 worktree = false
 
 [tasks.plan]
 label = "Architecture / multi-slice plan / ambiguous intent"
-chain = ["neon:high", "claude:high", "codex:high"]
+chain = ["neon:high", "opus:high", "astra:high"]
 access = "read"
 worktree = false
 
 [tasks.build]
 label = "Routine build / tests / REVISE repair"
-chain = ["codex:medium", "claude:medium", "helium:medium"]
+chain = ["astra:medium", "opus:medium", "helium:medium"]
 access = "write"
 worktree = true
 
 [tasks.complex]
 label = "Tricky bug / dense refactor / escalation"
-chain = ["claude:high", "codex:high", "helium:high"]
+chain = ["opus:high", "astra:high", "helium:high"]
 access = "write"
 worktree = true
 
 [tasks.debate]
 label = "Decoupled exploration (`ams-debate`)"
-parallel = ["codex:high", "claude:high"]
+parallel = ["astra:high", "opus:high"]
 synthesizer = "neon:high"
 access = "read"
 worktree = false
 
 [tasks.eyecheck]
 label = "Visual / UI / prose critique (after `$0` `sys1`)"
-chain = ["codex:medium", "claude:medium"]
+chain = ["astra:medium", "opus:medium"]
 dense_effort = "high"
 access = "read"
 worktree = false
 
 [tasks.judge_static]
 label = "Static diff `ams-judge` (no tests)"
-chain = ["helium:high", "codex:high", "claude:high"]
+chain = ["helium:high", "astra:high", "opus:high"]
 cross_family = true
 access = "read"
 worktree = false
 
 [tasks.judge_test]
 label = "Test-running `ams-judge` + counterfactual"
-chain = ["claude:medium", "codex:high", "helium:high"]
+chain = ["opus:medium", "astra:high", "helium:high"]
 cross_family = true
 access = "write"
 worktree = true
 
 [tasks.verdict]
 label = "High-stakes merge / final verdict (once)"
-chain = ["neon:high", "claude:high", "codex:high"]
+chain = ["neon:high", "opus:high", "astra:high"]
 cross_family = true
 no_double_neon = true
 access = "read"
