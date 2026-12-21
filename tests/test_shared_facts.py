@@ -5,6 +5,7 @@ import io
 import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -107,6 +108,26 @@ class QuotaProbeTests(unittest.TestCase):
                 self.assertIsNone(quota.read_quota(self.probe(code), Path(tmp)))
             self.assertIsNone(quota.read_quota(["no-such-probe-anywhere"], Path(tmp)))
             self.assertIsNone(quota.read_quota(None, Path(tmp)))
+
+    def test_impossible_numbers_are_unknown_not_exhausted(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(quota.tempfile, "gettempdir", return_value=tmp):
+            for number in ("1" + "0" * 400, "1e999", "-1", "110", "true", '"50"', "null"):
+                row = '{"available": true, "session_used": %s, "week_used": 5}' % number
+                got = quota.read_quota(self.probe(f"print('{{\"claude\": {row}}}')"), Path(tmp))
+                self.assertEqual((got["claude"]["session_used"], got["claude"]["week_used"]), (None, 5.0), number)
+                self.assertEqual(routing.resolve_route("scan", quota=got)["slot"], "sonnet")
+
+    def test_the_timeout_covers_children_the_probe_started(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(quota.tempfile, "gettempdir", return_value=tmp), \
+                patch.object(quota, "TIMEOUT_SECONDS", 1):
+            child = "import time; time.sleep(20)"
+            started = time.monotonic()
+            hang = self.probe(f"import subprocess,sys; subprocess.run([sys.executable, '-c', {child!r}])")
+            self.assertIsNone(quota.read_quota(hang, Path(tmp)))
+            # A probe that answers and exits is not held up by a child it left behind.
+            leave = self.probe(f"import subprocess,sys; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(6)']); print('{{\"claude\": {{}}}}')")
+            self.assertIn("claude", quota.read_quota(leave, REPO_ROOT))
+            self.assertLess(time.monotonic() - started, 5)
 
     def test_cli_routes_without_quota_when_the_probe_fails(self):
         facts = {"quota_command": ["no-such-probe-anywhere"]}

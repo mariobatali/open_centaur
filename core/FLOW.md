@@ -11,7 +11,7 @@ Applies to Gemini (`agy`/`antigravity`), GPT (`codex`), and Claude (`claude`/`cl
 ## Models & Deterministic Delegation Playbook
 **If another agent briefed you, you are a delegate:** do the work yourself. Don't delegate, route, or print a dispatch header.
 
-Leads: call `orchestrator_capabilities` once per thread, then run `centaur route <task>` for each dispatch (`--runtime t3` in T3 Code). It reads the panel in `core/routes.toml` and, where the machine profile has a quota probe, skips providers that are out or too low to finish. T3 itself shows no quota. If quota is unknown, fall back down the chain on quota errors (`--unavailable <provider>`). **Use only this panel** (edit `core/routes.toml`, then run `centaur sync-rules`).
+Leads: call `orchestrator_capabilities` once per thread (in T3, skip providers with `canRunChildTask: false` or `constraints`), then run `centaur route <task>` for each dispatch (`--runtime t3` in T3 Code). It reads the panel in `core/routes.toml` and, where the machine profile has a quota probe, skips providers that are out or too low to finish. T3 itself shows no quota. If quota is unknown, fall back down the chain on quota errors (`--unavailable <provider>`). **Use only this panel** (edit `core/routes.toml`, then run `centaur sync-rules`).
 
 <!-- ROUTES:BEGIN generated from core/routes.toml -->
 Tern (`centaur route <task>`): **`neon`**=`agy/gemini-4-neon` · **`helium`**=`agy/gemini-helium` · **`astra`**=`codex/gpt-6.3-astra` · **`opus`**=`claude/claude-opus-5-6` · **`sonnet`**=`claude/claude-sonnet-5-6`
@@ -39,7 +39,7 @@ T3 Code (`centaur route <task> --runtime t3`): **`neon`**=`antigravity/gemini-4-
 - **Independent judging:** Exhaust eligible cross-family judges (`≠ author`) before fresh isolated same-model review; never self-review. `access="read"` cannot run test suites — commit first and use `access="write", worktree=true` for `judge_test` (or pass raw host test output).
 
 ## Runtime Lanes
-- **Tern:** `tern-orchestrator` MCP, `tern/` worktrees. Its lane rules, phone mode included, come back from `orchestrator_capabilities`: follow them.
+- **Tern:** `tern-orchestrator` MCP, `tern/` worktrees. Follow the `lane_rules` that `orchestrator_capabilities` returns, phone mode included. If it returns none: short labels, `compact=true` while the owner is on a phone, one concise outcome with blockers first, and leave failed tabs open.
 - **T3 Code:** `delegate_task` with the `target`, `isolation` and `role` from `centaur route <task> --runtime t3 --json`; keep `runtimeMode` inherited. `t3_thread_*`, `t3/` worktrees.
 
 ## Agent Management Science (AMS) rules

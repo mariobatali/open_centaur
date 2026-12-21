@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import os
+import signal
 import subprocess
 import tempfile
 import time
@@ -25,6 +28,42 @@ def _cache_path(command: list[str]) -> Path:
     return Path(tempfile.gettempdir()) / f"centaur-quota-{digest}.json"
 
 
+def _percent(value: Any) -> float | None:
+    """A usable percentage, or None. A probe that says 110% or infinity is broken, not exhausted."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) and 0 <= number <= 100 else None
+
+
+def _run(command: list[str], cwd: Path, timeout: float) -> str | None:
+    """The probe's stdout, or None if it fails. The timeout covers everything the probe started.
+
+    Output goes to a file, not a pipe: a grandchild that inherits a pipe can hold it open long
+    after the probe itself is gone.
+    """
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    with tempfile.TemporaryFile() as out:
+        probe = subprocess.Popen(
+            command, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL, **group
+        )
+        try:
+            code = probe.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(probe.pid), "/T", "/F"], capture_output=True)
+            else:
+                os.killpg(probe.pid, signal.SIGKILL)
+            probe.kill()
+            probe.wait()
+            return None
+        out.seek(0)
+        return out.read().decode("utf-8", errors="replace") if code == 0 else None
+
+
 def _clean(data: Any) -> dict[str, dict[str, Any]] | None:
     if not isinstance(data, dict):
         return None
@@ -32,10 +71,7 @@ def _clean(data: Any) -> dict[str, dict[str, Any]] | None:
     for provider, reading in data.items():
         if not isinstance(reading, dict):
             continue
-        used = {}
-        for key in ("session_used", "week_used"):
-            value = reading.get(key)
-            used[key] = float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+        used = {key: _percent(reading.get(key)) for key in ("session_used", "week_used")}
         out[str(provider)] = {
             "available": reading.get("available") is not False,
             "problem": str(reading["problem"]) if reading.get("problem") else None,
@@ -54,15 +90,12 @@ def read_quota(command: list[str] | None, cwd: Path, *, now: float | None = None
         saved = json.loads(cache.read_text(encoding="utf-8"))
         if 0 <= at - float(saved["at"]) < CACHE_SECONDS:
             return _clean(saved["data"])
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, OverflowError):
         pass
     try:
-        done = subprocess.run(
-            command, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True,
-            text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT_SECONDS,
-        )
-        data = _clean(json.loads(done.stdout)) if done.returncode == 0 else None
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+        printed = _run(command, cwd, TIMEOUT_SECONDS)
+        data = _clean(json.loads(printed)) if printed is not None else None
+    except (OSError, ValueError, RecursionError):
         return None
     if data is not None:
         try:
