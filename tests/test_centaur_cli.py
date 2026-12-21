@@ -326,22 +326,22 @@ class RoutingTests(unittest.TestCase):
         )
         size = (REPO_ROOT / "core" / "FLOW.md").stat().st_size
         self.assertLessEqual(size, 10 * 1024, f"core/FLOW.md is {size} bytes; must stay <= 10 KB")
-        self.assertIn("N", data["slots"])
+        self.assertIn("neon", data["slots"])
         self.assertIn("plan", data["tasks"])
 
     def test_decisive_counterfactual_capability_and_exhaustion_fallback(self):
-        # Astra's counterfactual: replace G with a model lacking 'medium', exhaust C, replay 100 builds.
+        # Astra's counterfactual: replace codex with a model lacking 'medium', exhaust claude, replay 100 builds.
         data = routing.load_routes(REPO_ROOT)
         mutated = json.loads(json.dumps(data))
-        mutated["slots"]["G"]["model"] = "gpt-7-nomedium"
-        mutated["slots"]["G"]["efforts"] = ["low", "high"]
-        mutated["slots"]["G"]["default_effort"] = "high"
+        mutated["slots"]["codex"]["model"] = "gpt-7-nomedium"
+        mutated["slots"]["codex"]["efforts"] = ["low", "high"]
+        mutated["slots"]["codex"]["default_effort"] = "high"
         # Only test-validate slots/chain compatibility via available_efforts override as well:
         for _ in range(100):
             res = routing.resolve_route(
                 "build",
-                unavailable=("C",),
-                available_efforts={"G": ("low", "high")},
+                unavailable=("claude",),
+                available_efforts={"codex": ("low", "high")},
                 routes=data,
             )
             self.assertEqual(res["status"], "ok")
@@ -365,10 +365,10 @@ class RoutingTests(unittest.TestCase):
         cf = routing.resolve_route("build", requested_effort="xhigh")
         self.assertEqual(cf["status"], "confirm")
         # All eligible slots unavailable -> BLOCKED (never silent fallback or retired ID)
-        blk = routing.resolve_route("judge_static", author_family="openai", unavailable=("H", "C"))
+        blk = routing.resolve_route("judge_static", author_family="openai", unavailable=("helium", "claude"))
         self.assertEqual(blk["status"], "blocked")
         # Explicit isolated same-family fallback allowed only when requested
-        iso = routing.resolve_route("judge_static", author_family="openai", unavailable=("H", "C"), allow_same_family_isolated=True)
+        iso = routing.resolve_route("judge_static", author_family="openai", unavailable=("helium", "claude"), allow_same_family_isolated=True)
         self.assertEqual(iso["status"], "ok")
         self.assertTrue(iso["same_family_isolated"])
 

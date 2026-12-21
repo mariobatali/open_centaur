@@ -124,8 +124,15 @@ def resolve_route(
     if tspec.get("direct"):
         return {"status": "direct", "task": task, "reason": "handle directly without spawning delegates"}
 
-    unavail = {u.strip() for u in unavailable if u and u.strip()}
+    unavail = {u.strip().lower() for u in unavailable if u and u.strip()}
     author_fam = author_family.strip().lower() if author_family else None
+
+    def _is_unavail(sid: str, spec: dict[str, Any]) -> bool:
+        return (
+            sid.lower() in unavail
+            or spec["provider"].lower() in unavail
+            or spec["family"].lower() in unavail
+        )
 
     # Parallel multi-explorer task (e.g. ams-debate)
     if tspec.get("parallel"):
@@ -143,7 +150,7 @@ def resolve_route(
                     "effort": eff,
                     "reason": f"{spec['provider']}/{spec['model']} effort={eff!r} requires owner headroom confirmation",
                 }
-            if sid in unavail or spec["provider"] in unavail or spec["family"] in unavail:
+            if _is_unavail(sid, spec):
                 continue
             if not _slot_supports_effort(sid, spec, eff, available_efforts):
                 continue
@@ -155,7 +162,7 @@ def resolve_route(
         if synth_ref:
             s_id, s_eff = _parse_ref(synth_ref)
             s_spec = slots[s_id]
-            if s_id not in unavail and s_spec["provider"] not in unavail and _slot_supports_effort(s_id, s_spec, s_eff, available_efforts):
+            if not _is_unavail(s_id, s_spec) and _slot_supports_effort(s_id, s_spec, s_eff, available_efforts):
                 synth = _build_dispatch(s_id, s_spec, s_eff, tspec)
         return {"status": "ok", "task": task, "delegates": delegates, "synthesizer": synth}
 
@@ -168,7 +175,7 @@ def resolve_route(
         for ref in chain:
             sid, _ = _parse_ref(ref)
             spec = slots[sid]
-            if sid in unavail or spec["provider"] in unavail or spec["family"] in unavail:
+            if _is_unavail(sid, spec):
                 continue
             if requested_effort in set(spec.get("confirm_efforts") or ()):
                 return {
