@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from centaur_style import __version__, bootstrap, paths, rules, skills, sys1, wiki
+from centaur_style import __version__, bootstrap, paths, routing, rules, skills, sys1, wiki
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -43,6 +43,15 @@ def build_parser() -> argparse.ArgumentParser:
     brief.add_argument("--limit", type=int, choices=range(1, 11), default=5)
     brief.add_argument("query", nargs="?", default="", help="Quoted keywords")
 
+    p_route = sub.add_parser("route", help="Resolve deterministic delegate args for a task from core/routes.toml")
+    p_route.add_argument("task", help="Task key (quick, scan, plan, build, complex, debate, eyecheck, judge_static, judge_test, verdict)")
+    p_route.add_argument("--author", help="Author family to exclude for cross-family judge (gemini, openai, anthropic)")
+    p_route.add_argument("--unavailable", default="", help="Comma-separated unavailable slots/providers/families (e.g. C,codex)")
+    p_route.add_argument("--effort", help="Explicit effort override (checked against slot capabilities and confirm gates)")
+    p_route.add_argument("--dense", action="store_true", help="Use dense effort tier when task defines one (e.g. eyecheck)")
+    p_route.add_argument("--allow-same-family", action="store_true", help="Allow fresh isolated same-family fallback if all other families are dry")
+    p_route.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+
     # Listed for --help only; arguments pass straight through to sys1.main.
     sub.add_parser("sys1", help="Run local multimodal System-1 decision engine", add_help=False)
     return ap
@@ -70,6 +79,18 @@ def _dispatch(argv: list[str]) -> int:
     ap = build_parser()
     args = ap.parse_args(argv)
 
+    if args.command == "route":
+        unavail = [u.strip() for u in args.unavailable.split(",") if u.strip()]
+        res = routing.resolve_route(
+            args.task,
+            author_family=args.author,
+            unavailable=unavail,
+            requested_effort=args.effort,
+            dense=args.dense,
+            allow_same_family_isolated=args.allow_same_family,
+        )
+        print(routing.format_cli_route(res, as_json=args.json))
+        return 0 if res["status"] in {"ok", "direct"} else 2
     if args.command == "wiki":
         root = args.root or wiki.configured_root(paths.get_profile_dir(paths.detect_profile(args.profile)))
         if root is None:

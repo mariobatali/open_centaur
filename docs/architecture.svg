@@ -97,14 +97,14 @@
   <text x="318" y="352" class="title">Isolated Worktrees &amp; Repairs</text>
   <text x="318" y="372" class="code mono">Codex : gpt-6.3-astra (low/med/hi)</text>
   <text x="318" y="392" class="code mono">Claude: opus 5.5 (low/med/high)</text>
-  <text x="318" y="412" class="code mono">Gemini: hydrogen (low/med fallback)</text>
+  <text x="318" y="412" class="code mono">Gemini: helium (low/med fallback)</text>
   <text x="318" y="438" class="muted">4 models only · vary effort · no chains</text>
 
   <!-- Stage 3: Independent Judge -->
   <rect x="614" y="202" width="232" height="236" rx="12" fill="#131c31" stroke="#34d399" stroke-width="1.7"/>
   <text x="628" y="222" class="kicker" fill="#34d399">3 · Independent Judge</text>
   <text x="628" y="241" class="title">Cross-Family Audit (ams-judge)</text>
-  <text x="628" y="261" class="code mono">hydrogen (high)</text>
+  <text x="628" y="261" class="code mono">helium (high)</text>
   <text x="726" y="261" class="muted">GPT/Claude diffs</text>
   <text x="628" y="278" class="code mono">astra / opus (hi)</text>
   <text x="738" y="278" class="muted">Gemini diffs</text>

@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
-from centaur_style import bootstrap, fsutil, paths, rules, skills
+from centaur_style import bootstrap, cli, fsutil, paths, routing, rules, skills
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -23,7 +23,7 @@ class PortabilityTests(unittest.TestCase):
     def test_release_diagram_and_repair_routing_are_current(self):
         figures = {
             "control_plane_sync.svg": ("uv run centaur <cmd>", "sync-rules", "centaur wiki brief"),
-            "architecture.svg": ("gemini-4-neon (high)", "gpt-6.3-astra", "opus 5.5", "hydrogen (high)", "harness-rsi"),
+            "architecture.svg": ("gemini-4-neon (high)", "gpt-6.3-astra", "opus 5.5", "helium (high)", "harness-rsi"),
         }
         leak_tokens = ("C:\\Users", "C:/Users", "F:\\", "F:/", "Z:\\", "Z:/", "/Users/", "/home/")
         for filename, expected_substrings in figures.items():
@@ -50,7 +50,7 @@ class PortabilityTests(unittest.TestCase):
         judge = (REPO_ROOT / "skills" / "ams-judge" / "SKILL.md").read_text(encoding="utf-8")
         revise = judge.split("**`REVISE`**:", 1)[1].split("**`BACKTRACK`**:", 1)[0]
         self.assertEqual(re.search(r"`(gpt-[^`]+)`", revise).group(1), "gpt-6.3-astra")
-        retired_models = ("gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "`sonnet`")
+        retired_models = ("gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "`sonnet`", "gemini-4-hydrogen")
         for check_path in (
             REPO_ROOT / "core" / "FLOW.md",
             REPO_ROOT / "skills" / "ams-judge" / "SKILL.md",
@@ -315,6 +315,71 @@ with (
                     home=home,
                 )
                 self.assertEqual(rc, 1)
+
+
+class RoutingTests(unittest.TestCase):
+    def test_routes_registry_valid_and_in_sync_with_flow(self):
+        data = routing.load_routes(REPO_ROOT)
+        self.assertFalse(
+            routing.sync_flow_routes(REPO_ROOT, check=True),
+            "core/FLOW.md routes table drifted from core/routes.toml; run `uv run centaur sync-rules`",
+        )
+        size = (REPO_ROOT / "core" / "FLOW.md").stat().st_size
+        self.assertLessEqual(size, 10 * 1024, f"core/FLOW.md is {size} bytes; must stay <= 10 KB")
+        self.assertIn("N", data["slots"])
+        self.assertIn("plan", data["tasks"])
+
+    def test_decisive_counterfactual_capability_and_exhaustion_fallback(self):
+        # Astra's counterfactual: replace G with a model lacking 'medium', exhaust C, replay 100 builds.
+        data = routing.load_routes(REPO_ROOT)
+        mutated = json.loads(json.dumps(data))
+        mutated["slots"]["G"]["model"] = "gpt-7-nomedium"
+        mutated["slots"]["G"]["efforts"] = ["low", "high"]
+        mutated["slots"]["G"]["default_effort"] = "high"
+        # Only test-validate slots/chain compatibility via available_efforts override as well:
+        for _ in range(100):
+            res = routing.resolve_route(
+                "build",
+                unavailable=("C",),
+                available_efforts={"G": ("low", "high")},
+                routes=data,
+            )
+            self.assertEqual(res["status"], "ok")
+            self.assertEqual(res["provider"], "agy")
+            self.assertEqual(res["model"], "gemini-helium")
+            self.assertEqual(res["effort"], "medium")
+            self.assertEqual(res["access"], "write")
+            self.assertTrue(res["worktree"])
+            self.assertTrue(res["fallback_used"])
+
+    def test_cross_family_judge_excludes_author_and_gates_codex_xhigh(self):
+        # Codex diff -> judge_test picks Claude medium (write, worktree=True)
+        jt = routing.resolve_route("judge_test", author_family="openai")
+        self.assertEqual((jt["status"], jt["provider"], jt["model"], jt["effort"], jt["access"], jt["worktree"]),
+                         ("ok", "claude", "opus", "medium", "write", True))
+        # Claude diff -> judge_test skips Claude and picks Codex high (write, worktree=True)
+        jt2 = routing.resolve_route("judge_test", author_family="anthropic")
+        self.assertEqual((jt2["status"], jt2["provider"], jt2["model"], jt2["effort"], jt2["access"], jt2["worktree"]),
+                         ("ok", "codex", "gpt-6.3-astra", "high", "write", True))
+        # Codex xhigh hits confirm gate even when explicitly requested
+        cf = routing.resolve_route("build", requested_effort="xhigh")
+        self.assertEqual(cf["status"], "confirm")
+        # All eligible slots unavailable -> BLOCKED (never silent fallback or retired ID)
+        blk = routing.resolve_route("judge_static", author_family="openai", unavailable=("H", "C"))
+        self.assertEqual(blk["status"], "blocked")
+        # Explicit isolated same-family fallback allowed only when requested
+        iso = routing.resolve_route("judge_static", author_family="openai", unavailable=("H", "C"), allow_same_family_isolated=True)
+        self.assertEqual(iso["status"], "ok")
+        self.assertTrue(iso["same_family_isolated"])
+
+    def test_cli_route_json(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cli.main(["route", "plan", "--json"])
+        self.assertEqual(rc, 0)
+        doc = json.loads(buf.getvalue())
+        self.assertEqual((doc["status"], doc["provider"], doc["model"], doc["effort"]),
+                         ("ok", "agy", "gemini-4-neon", "high"))
 
 
 if __name__ == "__main__":

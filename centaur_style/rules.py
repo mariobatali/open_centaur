@@ -17,6 +17,7 @@ from centaur_style.paths import (
     omp_installed,
 )
 from centaur_style.report import Audit, status
+from centaur_style.routing import sync_flow_routes
 
 MARKER = "CENTAUR"
 # Older installs wrote these names; they are still recognized and replaced in place.
@@ -116,9 +117,11 @@ def sync_rules(
     Every target is validated before the first write, so one corrupt file never
     leaves the others half-updated.
     """
-    prof, block = compose_rules(profile=profile, repo_root=repo_root, home=home)
+    r_root = (repo_root or get_repo_root()).resolve()
     if guard_worktree and not check:
-        check_not_linked_worktree((repo_root or get_repo_root()).resolve())
+        check_not_linked_worktree(r_root)
+    routes_drifted = sync_flow_routes(r_root, check=check)
+    prof, block = compose_rules(profile=profile, repo_root=r_root, home=home)
 
     changes = []
     for target in get_rule_targets(home=home):
@@ -135,6 +138,11 @@ def sync_rules(
             changes.append((target, new))
 
     audit = Audit(check)
+    if routes_drifted:
+        if check:
+            audit.problem("OUTDATED", f"{r_root / 'core' / 'FLOW.md'} (routes table out of sync with core/routes.toml)")
+        else:
+            status("updated", f"{r_root / 'core' / 'FLOW.md'} (from core/routes.toml)")
     for target, new in changes:
         if check:
             audit.problem("OUTDATED", f"{target} (profile: {prof})")

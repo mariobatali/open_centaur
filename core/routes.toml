@@ -1,0 +1,112 @@
+# Single mutable registry for Centaur Style model bindings and deterministic routing.
+# Edit model IDs or effort tiers here, then run `uv run centaur sync-rules`.
+schema = 1
+
+retired = [
+  "gpt-6.2-sol",
+  "gpt-6.2-astra",
+  "gpt-6.1-terra",
+  "sonnet",
+  "gemini-4-hydrogen",
+]
+
+[slots.N]
+role = "Planner / Final Verdict"
+provider = "agy"
+family = "gemini"
+model = "gemini-4-neon"
+efforts = ["high", "xhigh"]
+default_effort = "high"
+
+[slots.H]
+role = "Fast Gemini Judge / Fallback"
+provider = "agy"
+family = "gemini"
+model = "gemini-helium"
+efforts = ["low", "medium", "high"]
+default_effort = "medium"
+
+[slots.G]
+role = "Codex Builder / Scanner"
+provider = "codex"
+family = "openai"
+model = "gpt-6.3-astra"
+efforts = ["low", "medium", "high"]
+confirm_efforts = ["xhigh", "max", "ultra"]
+default_effort = "medium"
+service_tier = "default"
+
+[slots.C]
+role = "Claude Complex Builder / Test Judge"
+provider = "claude"
+family = "anthropic"
+model = "opus"
+efforts = ["low", "medium", "high"]
+confirm_efforts = ["xhigh", "max"]
+default_effort = "medium"
+
+[tasks.quick]
+label = "Trivial lookup / 1-line edit"
+direct = true
+access = "none"
+worktree = false
+
+[tasks.scan]
+label = "Repo scan / logs / survey (<=15 lines)"
+chain = ["G:low", "C:low", "H:low"]
+access = "read"
+worktree = false
+
+[tasks.plan]
+label = "Architecture / multi-slice plan / ambiguous intent"
+chain = ["N:high", "C:high", "G:high"]
+access = "read"
+worktree = false
+
+[tasks.build]
+label = "Routine build / tests / REVISE repair"
+chain = ["G:medium", "C:medium", "H:medium"]
+access = "write"
+worktree = true
+
+[tasks.complex]
+label = "Tricky bug / dense refactor / escalation"
+chain = ["C:high", "G:high", "H:high"]
+access = "write"
+worktree = true
+
+[tasks.debate]
+label = "Decoupled exploration (`ams-debate`)"
+parallel = ["G:high", "C:high"]
+synthesizer = "N:high"
+access = "read"
+worktree = false
+
+[tasks.eyecheck]
+label = "Visual / UI / prose critique (after `$0` `sys1`)"
+chain = ["G:medium", "C:medium"]
+dense_effort = "high"
+access = "read"
+worktree = false
+
+[tasks.judge_static]
+label = "Static diff `ams-judge` (no tests)"
+chain = ["H:high", "G:high", "C:high"]
+cross_family = true
+access = "read"
+worktree = false
+
+[tasks.judge_test]
+label = "Test-running `ams-judge` + counterfactual"
+chain = ["C:medium", "G:high", "H:high"]
+cross_family = true
+access = "write"
+worktree = true
+
+[tasks.verdict]
+label = "High-stakes merge / final verdict (once)"
+chain = ["N:high", "C:high", "G:high"]
+cross_family = true
+no_double_neon = true
+access = "read"
+worktree = false
