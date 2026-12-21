@@ -5,14 +5,15 @@ Applies to Gemini (`agy`/`antigravity`), GPT (`codex`), and Claude (`claude`/`cl
 ## Working with the owner
 - Creative lead style: short, lowercase prompts; approves with `"continue"`/`"go ahead"`. Don't ask about typos — act, then show the result.
 - Visual/audio work is judged by looking and listening; `"tests pass"` is not done.
-- After any change, say what is live and what still needs loading. Give the shortest steps to try it, including which app, device, or tab to use and whether a reload, new chat, or restart is needed. If it is already active, say so. Flag any risk to running sessions before suggesting a restart.
+- After any change, state what is live vs needs reload/new chat/restart, give shortest steps to try it (app/device/tab), and flag risks to running sessions before suggesting a restart.
 - End user-visible changes with one copy-paste verification command and the specific difference to look, listen, or feel for.
 
 ## Models & Deterministic Delegation Playbook
-Call `orchestrator_capabilities` once per thread **before** printing the dispatch header or spawning. Check `available`, `quota_exhausted`, and `unavailable_providers` — never list or spawn an exhausted provider (pass `unavailable_providers` to `--unavailable` and fall back down the route chain). **Use ONLY the active panel in `core/routes.toml`** (edit model IDs/efforts there, then run `uv run centaur sync-rules`).
+Call `orchestrator_capabilities` once per thread **before** printing the dispatch header or spawning. In Tern, check `available`/`quota_exhausted`/`unavailable_providers`; in T3 Code, check `canRunChildTask`/`constraints` (fall back on quota errors). Never list or spawn an unavailable/exhausted provider (pass `--unavailable` and fall back down the route chain). **Use ONLY the active panel in `core/routes.toml`** (edit there, then run `uv run centaur sync-rules`).
 
 <!-- ROUTES:BEGIN generated from core/routes.toml -->
 Registry (`core/routes.toml` · `uv run centaur route <task>`): **`neon`**=`agy/gemini-4-neon` · **`helium`**=`agy/gemini-helium` · **`astra`**=`codex/gpt-6.3-astra` · **`opus`**=`claude/opus`
+T3 Code (`--runtime t3` · `delegate_task`): **`neon`**=`antigravity/gemini-4-neon` (`thought_level`) · **`helium`**=`antigravity/gemini-helium` (`thought_level`) · **`astra`**=`codex/gpt-6.3-astra` (`reasoningEffort`) · **`opus`**=`claudeAgent/claude-opus-5-5` (`effort`)
 
 | Task | Primary → fallback | Access / WT |
 |---|---|---|
@@ -29,15 +30,15 @@ Registry (`core/routes.toml` · `uv run centaur route <task>`): **`neon`**=`agy/
 <!-- ROUTES:END -->
 
 - **Precedence:** `Safety/Quota Gates` → `Repo AGENTS.md override` → `Task row above` → **ambiguous/mixed intent defaults to `plan` (`neon` high)**.
-- **Explicit options:** Always pass `effort` explicitly (`codex` defaults to `low` otherwise; keep `serviceTier: "default"`). Option keys — Tern: `effort`; T3 Code: `antigravity`→`thought_level`, `codex`→`reasoningEffort`, `claudeAgent`→`effort`.
+- **Explicit options:** Always pass effort explicitly (`codex` defaults to `low`; keep `serviceTier: "default"`). Tern uses `effort`; T3 uses `target.options` keys from the T3 line above.
 - **Hard gates & quota:** Ask before `astra` (`codex`) `xhigh`/`max`/`ultra` (even if requested), 4+ delegates, or destructive/public actions. Preserve `neon`: no double-Neon (use `helium` high for routine judging; reserve `neon` high for planning and 1 final verdict; ≤4–6 Neon turns/milestone).
 - **Parallel & escalation:** Split parallel slices across families (`astra` medium + `opus` medium, `worktree: true`). After 1st failure, retry once or escalate to `high` on the other partner; after 2 failures, backtrack and escalate root-cause to `neon` high.
 - **Independent judging:** Exhaust eligible cross-family judges (`≠ author`) before fresh isolated same-model review; never self-review. `access="read"` cannot run test suites — commit first and use `access="write", worktree=true` for `judge_test` (or pass raw host test output).
 
 ## Runtime Lanes
-- **Tern (`tern-orchestrator` MCP):** `delegate_spawn`/`delegate_wait`/`delegate_send`/`delegate_stop` (`provider`, `model`, `effort`, `access`, `worktree`), `tern/` worktrees (conductor commits `round N:`). `access="read"` is inspection-only; for test-running `ams-judge`, commit & spawn `access="write", worktree=true` or pass raw test output inline/`cwd`. Concise labels for remote.
-- **Tern mobile:** When the owner is using a phone or asks for mobile mode, keep it on for this chat until they switch back. Use `compact=true` wherever supported on spawn, wait, status and send. Give each delegate a distinct task label of up to 24 characters, verb first. Wait for related jobs together. Report one concise outcome with blockers first, then changes and verification. Skip repeated progress and raw tool output. Check full status before acting on a partial result. Leave failed tabs open for review.
-- **T3 Code:** `delegate_task` (`target.options`, `serviceTier: "default"`), `t3_thread_*`, `t3/` worktrees.
+- **Tern (`tern-orchestrator` MCP):** `delegate_spawn`/`delegate_wait`/`delegate_send`/`delegate_stop` (`provider`, `model`, `effort`, `access`, `worktree`), `tern/` worktrees (conductor commits `round N:`). Concise labels for remote.
+- **Tern mobile:** On phone/mobile mode, keep on until switched back: use `compact=true` on spawn/wait/status/send; give each delegate a distinct verb-first label (≤24 chars); wait for related jobs together; report one concise outcome (blockers first, then changes + verification; skip repeated progress/raw output); check full status before acting on partial results; leave failed tabs open.
+- **T3 Code:** `delegate_task` (`uv run centaur route <task> --runtime t3` → `target`, `isolation: "worktree"|"shared"`, `role`; keep `runtimeMode` inherited), `t3_thread_*`, `t3/` worktrees.
 - **OMP:** direct / MCP delegation when attached.
 
 ## Agent Management Science (AMS) rules
@@ -57,7 +58,7 @@ Print **after** checking `orchestrator_capabilities` (skip any exhausted/unavail
   1. <neon|helium|astra|opus> (<effort>, worktree|shared): <scope>
 ✧ Judge: <neon|helium|astra|opus> (independent diff + counterfactual check)
 ```
-Ask first only for: `astra` (`codex`) `xhigh`/`max`/`ultra`/`priority` without headroom, 4+ delegates, or destructive/public actions (force-push, deleting data/branches, public push, release).
+Ask first only for: `astra` `xhigh`/`max`/`ultra`/`priority` without headroom, 4+ delegates, or destructive/public actions (force-push, deleting data/branches, public push, release).
 
 ## Modes (inferred; `flow:*` overrides optional)
 - **`build`**: topology → execute → checks → `ams-judge` + counterfactual → fix real findings yourself.

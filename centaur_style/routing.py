@@ -16,6 +16,8 @@ ROUTES_PATTERN = re.compile(
     r"<!--\s*ROUTES:BEGIN\b[^\r\n]*?-->.*?<!--\s*ROUTES:END\s*-->",
     re.DOTALL,
 )
+SUPPORTED_RUNTIMES = ("tern", "t3")
+T3_ROLES = frozenset({"implementation", "research", "review", "design", "test", "general"})
 
 
 def load_routes(repo_root: Path | None = None) -> dict[str, Any]:
@@ -37,13 +39,14 @@ def _parse_ref(ref: str) -> tuple[str, str]:
 
 
 def validate_routes(data: dict[str, Any]) -> None:
-    """Ensure slots, efforts, tasks, and retired-model bans are consistent."""
+    """Ensure slots, efforts, tasks, runtime bindings, and retired-model bans are consistent."""
     slots = data.get("slots") or {}
     tasks = data.get("tasks") or {}
     retired = {str(m).lower() for m in data.get("retired") or ()}
     if not slots or not tasks:
         raise ValueError("routes.toml must define non-empty [slots] and [tasks]")
 
+    t3_slots: list[str] = []
     for sid, spec in slots.items():
         model = str(spec.get("model", "")).strip()
         if not model:
@@ -56,8 +59,28 @@ def validate_routes(data: dict[str, Any]) -> None:
         default_eff = spec.get("default_effort")
         if default_eff and default_eff not in efforts:
             raise ValueError(f"Slot {sid!r} default_effort {default_eff!r} not in {efforts}")
+        t3_spec = spec.get("t3")
+        if t3_spec is not None:
+            t3_slots.append(sid)
+            if not isinstance(t3_spec, dict):
+                raise ValueError(f"Slot {sid!r} t3 binding must be a table")
+            for field in ("provider", "model", "effort_key"):
+                if not str(t3_spec.get(field, "")).strip():
+                    raise ValueError(f"Slot {sid!r} t3 binding missing {field}")
+            if "service_tier_key" in t3_spec and not str(t3_spec["service_tier_key"]).strip():
+                raise ValueError(f"Slot {sid!r} t3 binding has empty service_tier_key")
+            t3_model = str(t3_spec["model"]).strip()
+            if t3_model.lower() in retired:
+                raise ValueError(f"Slot {sid!r} t3 binding references retired model {t3_model!r}")
+
+    if t3_slots and len(t3_slots) != len(slots):
+        missing = [sid for sid in slots if sid not in t3_slots]
+        raise ValueError(f"Incomplete t3 protocol bindings; missing [slots.<id>.t3] for: {', '.join(missing)}")
 
     for tid, tspec in tasks.items():
+        t3_role = tspec.get("t3_role")
+        if t3_role is not None and t3_role not in T3_ROLES:
+            raise ValueError(f"Task {tid!r} has invalid t3_role {t3_role!r}; expected one of {sorted(T3_ROLES)}")
         if tspec.get("direct"):
             continue
         refs = list(tspec.get("chain") or ()) + list(tspec.get("parallel") or ())
@@ -85,8 +108,48 @@ def _slot_supports_effort(
     return effort in set(spec.get("efforts") or ())
 
 
-def _build_dispatch(sid: str, spec: dict[str, Any], effort: str, tspec: dict[str, Any]) -> dict[str, Any]:
-    out: dict[str, Any] = {
+def _slot_binding(sid: str, spec: dict[str, Any], runtime: str) -> tuple[str, str, dict[str, Any]]:
+    if runtime == "t3":
+        t3 = spec.get("t3")
+        if not isinstance(t3, dict):
+            raise ValueError(f"Slot {sid!r} missing [slots.{sid}.t3] protocol binding")
+        return str(t3["provider"]), str(t3["model"]), t3
+    return str(spec["provider"]), str(spec["model"]), {}
+
+
+def _build_dispatch(
+    sid: str,
+    spec: dict[str, Any],
+    effort: str,
+    tspec: dict[str, Any],
+    *,
+    runtime: str = "tern",
+) -> dict[str, Any]:
+    if runtime == "t3":
+        provider, model, t3 = _slot_binding(sid, spec, "t3")
+        options: dict[str, Any] = {str(t3["effort_key"]): effort}
+        if spec.get("service_tier"):
+            tier_key = str(t3.get("service_tier_key") or "serviceTier")
+            options[tier_key] = spec["service_tier"]
+        out: dict[str, Any] = {
+            "runtime": "t3",
+            "slot": sid,
+            "provider": provider,
+            "family": spec["family"],
+            "model": model,
+            "effort": effort,
+            "isolation": "worktree" if tspec.get("worktree") else "shared",
+            "target": {
+                "providerInstanceId": provider,
+                "model": model,
+                "options": options,
+            },
+        }
+        if tspec.get("t3_role"):
+            out["role"] = tspec["t3_role"]
+        return out
+
+    out = {
         "slot": sid,
         "provider": spec["provider"],
         "family": spec["family"],
@@ -100,6 +163,32 @@ def _build_dispatch(sid: str, spec: dict[str, Any], effort: str, tspec: dict[str
     return out
 
 
+def _build_confirm(
+    task: str,
+    sid: str,
+    spec: dict[str, Any],
+    effort: str,
+    runtime: str,
+    reason_suffix: str,
+    *,
+    include_provider: bool = True,
+) -> dict[str, Any]:
+    provider, model, _ = _slot_binding(sid, spec, runtime)
+    out: dict[str, Any] = {
+        "status": "confirm",
+        "task": task,
+        "slot": sid,
+        "model": model,
+        "effort": effort,
+        "reason": f"{provider}/{model} effort={effort!r} {reason_suffix}",
+    }
+    if include_provider:
+        out["provider"] = provider
+    if runtime == "t3":
+        out["runtime"] = "t3"
+    return out
+
+
 def resolve_route(
     task: str,
     *,
@@ -109,31 +198,50 @@ def resolve_route(
     requested_effort: str | None = None,
     dense: bool = False,
     allow_same_family_isolated: bool = False,
+    runtime: str = "tern",
     routes: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Deterministically resolve a task to validated dispatch arguments, CONFIRM, or BLOCKED."""
+    rt = runtime.strip().lower()
+    if rt not in SUPPORTED_RUNTIMES:
+        raise ValueError(f"Unsupported runtime {runtime!r}; expected one of {SUPPORTED_RUNTIMES}")
+
     data = routes if routes is not None else load_routes()
     validate_routes(data)
     slots: dict[str, dict[str, Any]] = data["slots"]
     tasks: dict[str, dict[str, Any]] = data["tasks"]
 
     if task not in tasks:
-        return {"status": "blocked", "task": task, "reason": f"unknown task {task!r}; default to 'plan'"}
+        out = {"status": "blocked", "task": task, "reason": f"unknown task {task!r}; default to 'plan'"}
+        if rt == "t3":
+            out["runtime"] = "t3"
+        return out
 
     tspec = tasks[task]
     if tspec.get("direct"):
-        return {"status": "direct", "task": task, "reason": "handle directly without spawning delegates"}
+        out = {"status": "direct", "task": task, "reason": "handle directly without spawning delegates"}
+        if rt == "t3":
+            out["runtime"] = "t3"
+        return out
 
     unavail = {u.strip().lower() for u in unavailable if u and u.strip()}
     author_fam = author_family.strip().lower() if author_family else None
 
     def _is_unavail(sid: str, spec: dict[str, Any]) -> bool:
-        return (
-            sid.lower() in unavail
-            or spec["provider"].lower() in unavail
-            or spec["family"].lower() in unavail
-            or spec["model"].lower() in unavail
-        )
+        keys = {
+            sid.lower(),
+            spec["provider"].lower(),
+            spec["family"].lower(),
+            spec["model"].lower(),
+        }
+        if rt == "t3":
+            t3 = spec.get("t3")
+            if isinstance(t3, dict):
+                if t3.get("provider"):
+                    keys.add(str(t3["provider"]).lower())
+                if t3.get("model"):
+                    keys.add(str(t3["model"]).lower())
+        return bool(keys & unavail)
 
     # Parallel multi-explorer task (e.g. ams-debate)
     if tspec.get("parallel"):
@@ -142,30 +250,37 @@ def resolve_route(
             sid, eff = _parse_ref(ref)
             spec = slots[sid]
             eff = requested_effort or eff
-            if eff in set(spec.get("confirm_efforts") or ()):
-                return {
-                    "status": "confirm",
-                    "task": task,
-                    "slot": sid,
-                    "model": spec["model"],
-                    "effort": eff,
-                    "reason": f"{spec['provider']}/{spec['model']} effort={eff!r} requires owner headroom confirmation",
-                }
             if _is_unavail(sid, spec):
                 continue
+            if eff in set(spec.get("confirm_efforts") or ()):
+                return _build_confirm(
+                    task,
+                    sid,
+                    spec,
+                    eff,
+                    rt,
+                    "requires owner headroom confirmation",
+                    include_provider=(rt == "t3"),
+                )
             if not _slot_supports_effort(sid, spec, eff, available_efforts):
                 continue
-            delegates.append(_build_dispatch(sid, spec, eff, tspec))
+            delegates.append(_build_dispatch(sid, spec, eff, tspec, runtime=rt))
         if not delegates:
-            return {"status": "blocked", "task": task, "reason": "no eligible explorers available"}
+            out = {"status": "blocked", "task": task, "reason": "no eligible explorers available"}
+            if rt == "t3":
+                out["runtime"] = "t3"
+            return out
         synth_ref = tspec.get("synthesizer")
         synth = None
         if synth_ref:
             s_id, s_eff = _parse_ref(synth_ref)
             s_spec = slots[s_id]
             if not _is_unavail(s_id, s_spec) and _slot_supports_effort(s_id, s_spec, s_eff, available_efforts):
-                synth = _build_dispatch(s_id, s_spec, s_eff, tspec)
-        return {"status": "ok", "task": task, "delegates": delegates, "synthesizer": synth}
+                synth = _build_dispatch(s_id, s_spec, s_eff, tspec, runtime=rt)
+        res: dict[str, Any] = {"status": "ok", "task": task, "delegates": delegates, "synthesizer": synth}
+        if rt == "t3":
+            res["runtime"] = "t3"
+        return res
 
     # Ordered primary -> fallback chain
     cross_family = bool(tspec.get("cross_family", False))
@@ -179,15 +294,7 @@ def resolve_route(
             if _is_unavail(sid, spec):
                 continue
             if requested_effort in set(spec.get("confirm_efforts") or ()):
-                return {
-                    "status": "confirm",
-                    "task": task,
-                    "slot": sid,
-                    "provider": spec["provider"],
-                    "model": spec["model"],
-                    "effort": requested_effort,
-                    "reason": f"{spec['provider']}/{spec['model']} effort={requested_effort!r} requires owner confirmation first",
-                }
+                return _build_confirm(task, sid, spec, requested_effort, rt, "requires owner confirmation first")
             break
 
     same_family_candidates: list[tuple[int, str, dict[str, Any], str]] = []
@@ -202,17 +309,20 @@ def resolve_route(
         if cross_family and author_fam and spec["family"].lower() == author_fam:
             same_family_candidates.append((idx, sid, spec, eff))
             continue
-        res = _build_dispatch(sid, spec, eff, tspec)
+        res = _build_dispatch(sid, spec, eff, tspec, runtime=rt)
         res.update({"status": "ok", "task": task, "fallback_used": idx > 0})
         return res
 
     if cross_family and allow_same_family_isolated and same_family_candidates:
         idx, sid, spec, eff = same_family_candidates[0]
-        res = _build_dispatch(sid, spec, eff, tspec)
+        res = _build_dispatch(sid, spec, eff, tspec, runtime=rt)
         res.update({"status": "ok", "task": task, "fallback_used": True, "same_family_isolated": True})
         return res
 
-    return {"status": "blocked", "task": task, "reason": f"no eligible slot with supported effort for task {task!r}"}
+    out = {"status": "blocked", "task": task, "reason": f"no eligible slot with supported effort for task {task!r}"}
+    if rt == "t3":
+        out["runtime"] = "t3"
+    return out
 
 
 def render_flow_section(data: dict[str, Any]) -> str:
@@ -230,10 +340,18 @@ def render_flow_section(data: dict[str, Any]) -> str:
     lines = [
         ROUTES_BEGIN,
         f"Registry (`core/routes.toml` · `uv run centaur route <task>`): {bindings}",
+    ]
+    if all(isinstance(s.get("t3"), dict) for s in slots.values()):
+        t3_bindings = " · ".join(
+            f"**`{sid}`**=`{s['t3']['provider']}/{s['t3']['model']}` (`{s['t3']['effort_key']}`)"
+            for sid, s in slots.items()
+        )
+        lines.append(f"T3 Code (`--runtime t3` · `delegate_task`): {t3_bindings}")
+    lines.extend([
         "",
         "| Task | Primary → fallback | Access / WT |",
         "|---|---|---|",
-    ]
+    ])
     for tid, t in tasks.items():
         if t.get("direct"):
             route_str = "Lead directly (no delegate)"
@@ -276,19 +394,33 @@ def sync_flow_routes(repo_root: Path | None = None, *, check: bool = False) -> b
     return True
 
 
+def _format_t3_dispatch(d: dict[str, Any]) -> str:
+    opts = ", ".join(f"{k}={v}" for k, v in d["target"]["options"].items())
+    role = f", role={d['role']}" if d.get("role") else ""
+    return f"{d['provider']}/{d['model']} ({opts}, isolation={d['isolation']}{role})"
+
+
 def format_cli_route(res: dict[str, Any], *, as_json: bool = False) -> str:
     if as_json:
         return json.dumps(res, indent=2)
     st = res["status"]
+    rt_tag = " [t3]" if res.get("runtime") == "t3" else ""
     if st == "direct":
-        return f"DIRECT ({res['task']}): {res['reason']}"
+        return f"DIRECT ({res['task']}){rt_tag}: {res['reason']}"
     if st in {"confirm", "blocked"}:
-        return f"{st.upper()} ({res['task']}): {res['reason']}"
+        return f"{st.upper()} ({res['task']}){rt_tag}: {res['reason']}"
     if "delegates" in res:
+        if res.get("runtime") == "t3":
+            parts = [_format_t3_dispatch(d) for d in res["delegates"]]
+            syn = res.get("synthesizer")
+            syn_s = f" -> synth {_format_t3_dispatch(syn)}" if syn else ""
+            return f"OK ({res['task']}){rt_tag}: " + " + ".join(parts) + syn_s
         parts = [f"{d['provider']}/{d['model']} ({d['effort']}, {d['access']}, wt={d['worktree']})" for d in res["delegates"]]
         syn = res.get("synthesizer")
         syn_s = f" -> synth {syn['provider']}/{syn['model']} ({syn['effort']})" if syn else ""
         return f"OK ({res['task']}): " + " + ".join(parts) + syn_s
-    tier = f", tier={res['service_tier']}" if res.get("service_tier") else ""
     fb = " [fallback]" if res.get("fallback_used") else ""
+    if res.get("runtime") == "t3":
+        return f"OK ({res['task']}){rt_tag}{fb}: {_format_t3_dispatch(res)}"
+    tier = f", tier={res['service_tier']}" if res.get("service_tier") else ""
     return f"OK ({res['task']}){fb}: {res['provider']}/{res['model']} (effort={res['effort']}, access={res['access']}, worktree={res['worktree']}{tier})"

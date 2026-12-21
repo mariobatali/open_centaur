@@ -387,6 +387,117 @@ class RoutingTests(unittest.TestCase):
         doc = json.loads(buf.getvalue())
         self.assertEqual((doc["status"], doc["provider"], doc["model"], doc["effort"]),
                          ("ok", "agy", "gemini-4-neon", "high"))
+        self.assertNotIn("runtime", doc)
+        self.assertNotIn("target", doc)
+
+    def test_t3_runtime_protocol_mapping_and_tern_unchanged(self):
+        # Tern default stays untouched (access/worktree, no T3 target/isolation wrapper)
+        tern_build = routing.resolve_route("build")
+        self.assertEqual(
+            (tern_build["provider"], tern_build["model"], tern_build["effort"], tern_build["access"], tern_build["worktree"]),
+            ("codex", "gpt-6.3-astra", "medium", "write", True),
+        )
+        self.assertNotIn("target", tern_build)
+        self.assertNotIn("isolation", tern_build)
+
+        # T3 Code maps providerInstanceId, full model IDs, target.options, isolation, and role
+        t3_build = routing.resolve_route("build", runtime="t3")
+        self.assertEqual(t3_build["runtime"], "t3")
+        self.assertEqual(t3_build["isolation"], "worktree")
+        self.assertEqual(t3_build["role"], "implementation")
+        self.assertEqual(
+            t3_build["target"],
+            {
+                "providerInstanceId": "codex",
+                "model": "gpt-6.3-astra",
+                "options": {"reasoningEffort": "medium", "serviceTier": "default"},
+            },
+        )
+
+        # Cross-family T3 judge_test maps claude/opus -> claudeAgent/claude-opus-5-5
+        t3_judge = routing.resolve_route("judge_test", author_family="openai", runtime="t3")
+        self.assertEqual(t3_judge["isolation"], "worktree")
+        self.assertEqual(t3_judge["role"], "review")
+        self.assertEqual(
+            t3_judge["target"],
+            {
+                "providerInstanceId": "claudeAgent",
+                "model": "claude-opus-5-5",
+                "options": {"effort": "medium"},
+            },
+        )
+
+        # T3 provider/model IDs work in --unavailable too
+        t3_fallback = routing.resolve_route(
+            "judge_test",
+            author_family="openai",
+            unavailable=("claudeAgent",),
+            runtime="t3",
+        )
+        self.assertEqual(t3_fallback["target"]["providerInstanceId"], "antigravity")
+        self.assertEqual(t3_fallback["target"]["model"], "gemini-helium")
+        self.assertEqual(t3_fallback["target"]["options"], {"thought_level": "high"})
+        self.assertTrue(t3_fallback["fallback_used"])
+
+        # Parallel debate + synthesizer in T3 mode
+        t3_debate = routing.resolve_route("debate", runtime="t3")
+        self.assertEqual(t3_debate["runtime"], "t3")
+        self.assertEqual(
+            [d["target"]["providerInstanceId"] for d in t3_debate["delegates"]],
+            ["codex", "claudeAgent"],
+        )
+        self.assertEqual(t3_debate["delegates"][1]["target"]["model"], "claude-opus-5-5")
+        self.assertEqual(t3_debate["synthesizer"]["target"]["providerInstanceId"], "antigravity")
+        self.assertEqual(t3_debate["synthesizer"]["target"]["options"], {"thought_level": "high"})
+
+        # Confirm gate in T3 mode uses T3 model IDs
+        t3_confirm = routing.resolve_route("build", requested_effort="xhigh", runtime="t3")
+        self.assertEqual(t3_confirm["status"], "confirm")
+        self.assertEqual(t3_confirm["runtime"], "t3")
+        self.assertEqual(t3_confirm["provider"], "codex")
+
+        # Validation rejects retired model in t3 table, partial t3 tables, empty service_tier_key, and unknown runtime
+        bad = json.loads(json.dumps(routing.load_routes(REPO_ROOT)))
+        bad["slots"]["helium"]["t3"]["model"] = "gemini-4-hydrogen"
+        with self.assertRaises(ValueError):
+            routing.validate_routes(bad)
+
+        partial = json.loads(json.dumps(routing.load_routes(REPO_ROOT)))
+        del partial["slots"]["helium"]["t3"]
+        with self.assertRaises(ValueError):
+            routing.validate_routes(partial)
+
+        empty_tier = json.loads(json.dumps(routing.load_routes(REPO_ROOT)))
+        empty_tier["slots"]["astra"]["t3"]["service_tier_key"] = ""
+        with self.assertRaises(ValueError):
+            routing.validate_routes(empty_tier)
+
+        with self.assertRaises(ValueError):
+            routing.resolve_route("plan", runtime="unknown")
+
+        # Parallel confirm skips unavailable slots and preserves Tern key set
+        tern_par_cf = routing.resolve_route("debate", requested_effort="xhigh")
+        self.assertEqual(set(tern_par_cf.keys()), {"status", "task", "slot", "model", "effort", "reason"})
+        t3_par_cf = routing.resolve_route("debate", requested_effort="xhigh", unavailable=("astra",), runtime="t3")
+        self.assertEqual((t3_par_cf["status"], t3_par_cf["slot"], t3_par_cf["provider"], t3_par_cf["model"]),
+                         ("confirm", "opus", "claudeAgent", "claude-opus-5-5"))
+
+        # CLI --runtime t3 works for both JSON and text output
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cli.main(["route", "judge_test", "--runtime", "t3", "--author", "openai", "--json"])
+        self.assertEqual(rc, 0)
+        doc = json.loads(buf.getvalue())
+        self.assertEqual(doc["target"]["providerInstanceId"], "claudeAgent")
+        self.assertEqual(doc["target"]["model"], "claude-opus-5-5")
+
+        buf2 = io.StringIO()
+        with contextlib.redirect_stdout(buf2):
+            rc2 = cli.main(["route", "judge_test", "--runtime", "t3", "--author", "openai"])
+        self.assertEqual(rc2, 0)
+        self.assertIn("[t3]", buf2.getvalue())
+        self.assertIn("claudeAgent/claude-opus-5-5", buf2.getvalue())
+        self.assertIn("isolation=worktree", buf2.getvalue())
 
 
 if __name__ == "__main__":
