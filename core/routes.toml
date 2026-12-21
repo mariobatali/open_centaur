@@ -111,7 +111,7 @@ t3_role = "design"
 [tasks.build]
 label = "Routine build / tests / REVISE repair"
 chain = ["astra:medium", "opus:medium", "helium:medium"]
-session_max = 80
+session_max = 90
 access = "write"
 worktree = true
 t3_role = "implementation"
@@ -119,7 +119,7 @@ t3_role = "implementation"
 [tasks.complex]
 label = "Tricky bug / dense refactor / escalation"
 chain = ["opus:high", "astra:high", "helium:high"]
-session_max = 80
+session_max = 90
 access = "write"
 worktree = true
 t3_role = "implementation"

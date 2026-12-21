@@ -30,19 +30,21 @@ class QuotaRoutingTests(unittest.TestCase):
         self.assertEqual(res["skipped"], {"claude": "weekly limit"})
 
     def test_long_jobs_need_more_headroom_than_short_ones(self):
-        # 85% used: enough left for a scan, not for a build that may run half an hour.
-        low = fleet(codex=reading(session=85), claude=reading(session=85))
+        limit = routing.load_routes(REPO_ROOT)["tasks"]["build"]["session_max"]
+        # Just past the build limit: enough left for a scan, not for a build that may run half an hour.
+        low = fleet(codex=reading(session=limit + 1), claude=reading(session=limit + 1))
         self.assertEqual(routing.resolve_route("scan", quota=low)["slot"], "sonnet")
         self.assertEqual(routing.resolve_route("build", quota=low)["slot"], "helium")
-        # The boundary itself: the limit is reached at 80, not at 79.9.
-        self.assertEqual(routing.resolve_route("build", quota=fleet(codex=reading(session=79.9)))["slot"], "astra")
-        self.assertEqual(routing.resolve_route("build", quota=fleet(codex=reading(session=80)))["slot"], "opus")
+        # The boundary itself.
+        self.assertEqual(routing.resolve_route("build", quota=fleet(codex=reading(session=limit - 0.1)))["slot"], "astra")
+        self.assertEqual(routing.resolve_route("build", quota=fleet(codex=reading(session=limit)))["slot"], "opus")
 
     def test_a_spent_week_blocks_even_with_a_fresh_session(self):
         self.assertEqual(routing.resolve_route("build", quota=fleet(codex=reading(week=98)))["slot"], "opus")
 
     def test_when_everyone_is_low_the_best_option_runs_with_a_warning(self):
-        res = routing.resolve_route("build", quota={p: reading(session=90) for p in ("claude", "codex", "agy")})
+        limit = routing.load_routes(REPO_ROOT)["tasks"]["build"]["session_max"]
+        res = routing.resolve_route("build", quota={p: reading(session=limit) for p in ("claude", "codex", "agy")})
         self.assertEqual((res["status"], res["slot"], res["low_headroom"]), ("ok", "astra", True))
         self.assertIn("low headroom", routing.format_cli_route(res))
         dry = {p: reading(session=99) for p in ("claude", "codex", "agy")}
