@@ -50,7 +50,7 @@ Match org structure to the task (ASRI, 2026) — full runbooks in **`ams-debate`
 4. **Backtrack:** after 2 failures in one approach, revert to last clean commit, challenge a core assumption, hand off to Active Partner Lead.
 
 ## Dispatch header
-Print **after** checking `orchestrator_capabilities` (skip any exhausted/unavailable provider), then start immediately (owner says `"wait"` to stop). Always use shorthand model names (`neon`, `helium`, `astra`, `opus`, `sonnet`) — never bare provider names (`codex`, `claude`, `agy`):
+Print **after** checking `orchestrator_capabilities` (skip any exhausted/unavailable provider), then start immediately (owner says `"wait"` to stop), except in Tern, where you wait for a go. Always use shorthand model names (`neon`, `helium`, `astra`, `opus`, `sonnet`) — never bare provider names (`codex`, `claude`, `agy`):
 ```text
 ✦ Centaur Style · <mode> (<Tern|T3|OMP>, <trigger>)
 ◈ Lead: <neon|helium|astra|opus> (<effort>) — <quota/fit tip> · <size: light|moderate|heavy> · est. Neon turns: <n>
@@ -61,9 +61,10 @@ Print **after** checking `orchestrator_capabilities` (skip any exhausted/unavail
 ```
 **The owner must see the header in full**, quota numbers included, before the first delegate or substantial solo work, and again whenever the models or delegates change. Text between tool calls may reach them only as a one-line summary, so:
 - **T3:** send it with `send_to_user`.
-- **Tern, OMP (no such tool):** print it as its own message, keep going, and repeat the current header at the top of your final reply, phone mode included.
+- **Tern:** before the first delegate, end your turn with the header and ask for a go or other models. After the go, run the whole plan, judge included. Ask again only if a model must change.
+- **OMP, or solo work in Tern:** print it, keep going, and repeat it at the top of your final reply.
 
-Ask first only for: `astra` `xhigh`/`max`/`ultra`/`priority` without headroom, 4+ delegates, or destructive/public actions (force-push, deleting data/branches, public push, release).
+Otherwise ask first only for: `astra` `xhigh`/`max`/`ultra`/`priority` without headroom, 4+ delegates, or destructive/public actions (force-push, deleting data/branches, public push, release).
 
 ## Modes (inferred; `flow:*` overrides optional)
 - **`build`**: topology → execute → checks → `ams-judge` + counterfactual → fix real findings yourself.
