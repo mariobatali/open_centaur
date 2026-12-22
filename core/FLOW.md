@@ -59,7 +59,9 @@ Print **after** checking `orchestrator_capabilities` (skip any exhausted/unavail
   1. <neon|helium|astra|opus|sonnet> (<effort>, worktree|shared): <scope>
 ✧ Judge: <neon|helium|astra|opus> (independent diff + counterfactual check)
 ```
-**In T3, send the header with `send_to_user`**, quota numbers included: text printed between tool calls may reach the owner only as a one-line summary. Send it before the first delegate, or before substantial solo work, and again whenever the models or delegates change.
+**The owner must see the header in full**, quota numbers included, before the first delegate or substantial solo work, and again whenever the models or delegates change. Text between tool calls may reach them only as a one-line summary, so:
+- **T3:** send it with `send_to_user`.
+- **Tern, OMP (no such tool):** print it as its own message, keep going, and repeat the current header at the top of your final reply, phone mode included.
 
 Ask first only for: `astra` `xhigh`/`max`/`ultra`/`priority` without headroom, 4+ delegates, or destructive/public actions (force-push, deleting data/branches, public push, release).
 
