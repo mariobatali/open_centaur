@@ -264,7 +264,7 @@ class PlaytestTest(unittest.TestCase):
         self.assert_fails("are gone; tell the owner: prefs.txt")
         (self.repo / "prefs.txt").unlink()
         (self.repo / "mine/a, b.txt").unlink()
-        self.assert_fails("are gone; tell the owner: mine/")
+        self.assert_fails("are gone; tell the owner: mine/a, b.txt")
         self.write("mine/a, b.txt", "owner", age=3600)
         self.assertEqual(self.check()[0], 0)
         self.write("notes.tmp")
@@ -277,6 +277,19 @@ class PlaytestTest(unittest.TestCase):
         self.assertEqual((code, "broken-thing" in out), (1, True), out)
         code, out = self.check(run_test=False)
         self.assertEqual((code, "NOT FINAL" in out), (2, True), out)
+
+    def test_the_owner_may_commit_their_own_files_meanwhile(self):
+        for count in (2, 60):  # listed one by one, and as a folder
+            for n in range(count):
+                self.write(f"drafts{count}/{n}.md", age=3600)
+            self.list.unlink()
+            playtest.new(self.list, self.repo, NOTES, title="Round 6")
+            self.assertEqual(f"`drafts{count}/`" in self.list.read_text(encoding="utf-8"), count == 60)
+            self.git("add", "docs")
+            self.fill_only(f"1 | 2-4 | a | {TODO}")
+            self.assertEqual(self.check()[0], 0)
+            self.commit()
+            self.assertEqual(self.check()[0], 0)
 
     def test_files_the_test_command_writes_are_seen(self):
         self.fill(f"1 | 2-4 | a | {TODO}", test="echo x > game.txt")

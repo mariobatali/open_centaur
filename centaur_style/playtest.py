@@ -96,7 +96,10 @@ def new(path: Path, repo: Path, notes: str, *, title: str, test: str = "", keep_
     for line in notes.strip("\r\n").splitlines():
         number += bool(line.strip())
         quoted.append(f"> [{number}] {line.rstrip()}" if line.strip() else ">")
-    dirty = [f"`{name}`" + ("" if (repo / name).exists() else " (deleted)") for _, name in _status(repo)]
+    loose = _status(repo, "-uall")
+    if len(loose) > 50:  # e.g. a build folder that isn't ignored: name the folder, not each file
+        loose = _status(repo)
+    dirty = [f"`{name}`" + ("" if (repo / name).exists() else " (deleted)") for _, name in loose]
     now = datetime.now().astimezone()
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(path, "\n".join([
@@ -239,6 +242,11 @@ def _is_kept_out(path: str, pattern: str) -> bool:
     return fnmatchcase(path, pattern) or path.startswith(pattern + "/") or fnmatchcase(path, pattern + "/*")
 
 
+def _is_in(path: str, entry: str) -> bool:
+    """Whether git's `entry` is this file, or a folder it is in."""
+    return path == entry or (entry.endswith("/") and path.startswith(entry))
+
+
 def _uncommitted(rnd: Round) -> tuple[list[str], list[str], list[str], list[str]]:
     """What git sees as edited, as new, as unchanged since before this round, and what of that is lost."""
     edited, added, before, found = [], [], [], set()
@@ -246,7 +254,7 @@ def _uncommitted(rnd: Round) -> tuple[list[str], list[str], list[str], list[str]
         file = rnd.repo / name
         if name == rnd.list_file:
             continue
-        known = next((d for d in rnd.dirty if name == d or (d.endswith("/") and name.startswith(d))), None)
+        known = next((d for d in rnd.dirty if _is_in(name, d)), None)
         if known and file.exists() != rnd.dirty[known]:
             continue  # deleted since, or brought back: lost
         found.add(known)
@@ -254,7 +262,8 @@ def _uncommitted(rnd: Round) -> tuple[list[str], list[str], list[str], list[str]
             before.append(name)
         else:
             (added if state == "??" else edited).append(name)
-    return edited, added, before, sorted(rnd.dirty.keys() - found - rnd.changed - {rnd.list_file})
+    lost = [d for d in rnd.dirty if d not in found and not any(_is_in(c, d) for c in {*rnd.changed, rnd.list_file})]
+    return edited, added, before, lost
 
 
 def _run_test(command: str, repo: Path) -> tuple[int, str, float]:
