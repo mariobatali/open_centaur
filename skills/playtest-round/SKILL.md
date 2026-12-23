@@ -27,7 +27,7 @@ files git can see, not ignored ones.
 The notes are copied in with numbered lines. Fill the table, one row per separate ask, in the owner's
 own words, with the numbers of the lines it comes from (`3`, `3-4`). Split "shorter and less bright"
 if the two parts can be finished separately. A question or a vague wish is a row too. Lines that ask
-for nothing ("played it!!") go in `Not notes`. Write a bar inside a note as `\|`.
+for nothing ("played it!!") go in `Not notes`. Leave the other fields as `new` wrote them. Write a bar inside a note as `\|`.
 
 Then read the original once more against the table. The script notices a line without a row, but not a
 second ask hiding in a long line. Commit the list.

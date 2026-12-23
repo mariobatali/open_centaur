@@ -26,7 +26,8 @@ EVIDENCE = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm", ".mov", "
             ".wav", ".ogg", ".mp3", ".flac", ".m4a", ".pdf", ".html"}
 TEST_TIMEOUT_S = 60 * 60
 _HASH = re.compile(r"\b[0-9a-f]{7,40}\b")
-_FIELD = re.compile(r"^- (Base|Started|Test|Keep out|Not notes):[ \t]*(.*)$", re.MULTILINE)
+_NONE = re.compile(r"none\s*:\s*(\S.*)", re.IGNORECASE)
+_FIELD = re.compile(r"^- (Base|Started|Test|Keep out|Not notes|Lines|Already uncommitted):[ \t]*(.*)$", re.MULTILINE)
 _REVERTS = re.compile(r"This reverts commit ([0-9a-f]{40})")
 
 
@@ -40,6 +41,7 @@ class Item:
     commits: list[str]
     look: str
     problems: list[str] = field(default_factory=list)
+    doubts: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -47,6 +49,7 @@ class Round:
     repo: Path
     base: str
     started: float
+    dirty: list[str]  # files and folders that were uncommitted when it started
     list_file: str  # as git names it
     changed: set[str]  # files whose committed content differs from the base
     reverted: set[str]
@@ -69,6 +72,13 @@ def _plain(cell: str) -> str:
     return cell.replace("**", "").replace("`", "").replace("\\|", "|").strip()
 
 
+def _status(repo: Path, *args: str) -> list[tuple[str, str]]:
+    """(state, path) of everything uncommitted. Not through _git: it would strip the first state."""
+    out = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "-z", "--no-renames", *args],
+                         capture_output=True, encoding="utf-8", errors="replace").stdout
+    return [(entry[:2], entry[3:]) for entry in out.split("\0") if entry]
+
+
 def _some(names: list[str]) -> str:
     return ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
 
@@ -86,6 +96,7 @@ def new(path: Path, repo: Path, notes: str, *, title: str, test: str = "", keep_
     for line in notes.strip("\r\n").splitlines():
         number += bool(line.strip())
         quoted.append(f"> [{number}] {line.rstrip()}" if line.strip() else ">")
+    dirty = [f"`{name}`" for _, name in _status(repo)]
     now = datetime.now().astimezone()
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(path, "\n".join([
@@ -95,6 +106,8 @@ def new(path: Path, repo: Path, notes: str, *, title: str, test: str = "", keep_
         f"- Started: {now.isoformat(timespec='seconds')}",
         f"- Test: {test}",
         f"- Keep out: {', '.join(keep_out or [])}",
+        f"- Already uncommitted: {', '.join(dirty)}",
+        f"- Lines: {number}",
         "- Not notes: ",
         "",
         TABLE,
@@ -158,10 +171,21 @@ def _reverted(repo: Path, base: str) -> set[str]:
     return undone
 
 
+def _edits(repo: Path, old: str, new: str, files: set[str]) -> set[tuple[str, str, str]]:
+    """The changed lines between two commits as (file, + or -, text). Lines that only moved don't count."""
+    found, name = set(), ""
+    for line in _git(repo, "diff", "-U0", "--no-renames", "--no-prefix", old, new, "--", *sorted(files))[1].splitlines():
+        if line.startswith("diff --git "):
+            name = line
+        elif re.match(r"[+-](?!\+\+ |-- )\s*\S", line):
+            found.add((name, line[0], line[1:]))
+    return {(file, sign, text) for file, sign, text in found if (file, "-" if sign == "+" else "+", text) not in found}
+
+
 def _check_commits(item: Item, rnd: Round) -> None:
     if not item.commits:
         item.problems.append("no commit")
-    real = standing = False
+    real = standing = intact = False
     for name in item.commits:
         code, commit = _git(rnd.repo, "rev-parse", "--verify", "--quiet", f"{name}^{{commit}}")
         if code:
@@ -177,15 +201,21 @@ def _check_commits(item: Item, rnd: Round) -> None:
                 item.problems.append(f"commit {name} changes nothing but this list")
                 continue
             real = True
-            standing = standing or (commit not in rnd.reverted and bool(files & rnd.changed))
+            if commit not in rnd.reverted and files & rnd.changed:
+                standing = True
+                lines = _edits(rnd.repo, f"{commit}^", commit, files)
+                intact = intact or not lines or bool(lines & _edits(rnd.repo, rnd.base, "HEAD", files))
     if real and not standing:
         item.problems.append("its changes were undone later")
+    elif real and not intact:
+        item.doubts.append("later commits replaced every line it changed; check it still holds")
 
 
 def _check_look(item: Item, rnd: Round) -> None:
-    if re.match(r"none\b", item.look, re.IGNORECASE):
-        if not item.look[4:].strip(" :.,-"):
-            item.problems.append("say why there is nothing to see or hear")
+    if _NONE.fullmatch(item.look):
+        return
+    if re.fullmatch(r"none\W*", item.look, re.IGNORECASE):
+        item.problems.append("say why there is nothing to see or hear, as `none: <why>`")
         return
     # A file name may contain commas, so try the whole cell first.
     whole = item.look and (rnd.repo / item.look).is_file()
@@ -211,19 +241,16 @@ def _is_kept_out(path: str, pattern: str) -> bool:
 
 def _uncommitted(rnd: Round) -> tuple[list[str], list[str], list[str]]:
     """Files git sees as edited, as new, and either of those from before this round."""
-    # Not through _git: stripping the output would eat the first entry's leading space.
-    entries = subprocess.run(["git", "-C", str(rnd.repo), "status", "--porcelain", "-z", "--no-renames", "-uall"],
-                             capture_output=True, encoding="utf-8", errors="replace").stdout.split("\0")
     edited, added, before = [], [], []
-    for entry in filter(None, entries):
-        name = entry[3:]
+    for state, name in _status(rnd.repo, "-uall"):
         file = rnd.repo / name
         if name == rnd.list_file:
             continue
-        if file.is_file() and file.stat().st_mtime < rnd.started:
+        known = any(name == d or (d.endswith("/") and name.startswith(d)) for d in rnd.dirty)
+        if known and not (file.is_file() and file.stat().st_mtime >= rnd.started):
             before.append(name)
         else:
-            (added if entry.startswith("??") else edited).append(name)
+            (added if state == "??" else edited).append(name)
     return edited, added, before
 
 
@@ -251,6 +278,7 @@ def _read_round(path: Path, repo: Path, fields: dict[str, str]) -> Round:
     file, top = path.resolve(), repo.resolve()
     return Round(
         repo, base, started,
+        dirty=re.findall(r"`([^`]+)`", fields.get("Already uncommitted", "")),
         list_file=file.relative_to(top).as_posix() if file.is_relative_to(top) else "",
         changed=set(_git(repo, "diff", "--name-only", "--no-renames", base, "HEAD")[1].splitlines()),
         reverted=_reverted(repo, base),
@@ -260,13 +288,15 @@ def _read_round(path: Path, repo: Path, fields: dict[str, str]) -> Round:
 def check(path: Path, repo: Path, *, run_test: bool = True) -> int:
     """One line per note, then the round's own checks. 1: a claim doesn't hold. 2: tests were skipped."""
     text = path.read_text(encoding="utf-8-sig")
-    fields = {key: value.strip().strip("`") for key, value in _FIELD.findall(text.partition("\n## ")[0])}
+    fields = {key: value.strip() for key, value in _FIELD.findall(text.partition("\n## ")[0])}
+    fields = {key: value if key == "Already uncommitted" else value.strip("`") for key, value in fields.items()}
     items, unreadable = _rows(_section(text, TABLE))
     quoted = re.findall(r"^> \[(\d+)\] (.*)$", "\n".join(_section(text, NOTES)), re.MULTILINE)
     words = {int(number): said for number, said in quoted}
     if not items and not unreadable:
         raise ValueError(f"{path} has no notes in its table yet")
-    if not words or [int(number) for number, _ in quoted] != list(range(1, len(quoted) + 1)):
+    whole = len(quoted) >= int(fields.get("Lines") or 0)  # notes may be added, never dropped
+    if not words or not whole or [int(number) for number, _ in quoted] != list(range(1, len(quoted) + 1)):
         raise ValueError(f"the notes under '{NOTES}' must be numbered [1], [2], ... with none missing")
     rnd = _read_round(path, repo, fields)
     failures = 0
@@ -304,6 +334,8 @@ def check(path: Path, repo: Path, *, run_test: bool = True) -> int:
             status("done", f"{item.number}. {item.note} -> {item.look}")
         else:
             status(item.state, f"{item.number}. {item.note}{': ' + item.detail if item.detail else ''}")
+        for doubt in item.doubts:
+            status("LOOK", f"{item.number}. {item.note}: {doubt}")
     for row in unreadable:
         fail(f"can't read this row (write a bar inside a note as \\|): {row}")
 
@@ -313,6 +345,23 @@ def check(path: Path, repo: Path, *, run_test: bool = True) -> int:
         fail(f"line {number} isn't in the table: {words[number]}")
     for number in sorted(words.keys() & not_notes - covered):
         status("LOOK", f"line {number} is marked as not a note: {words[number]}")
+
+    command, tested = fields.get("Test", ""), True
+    if none := _NONE.fullmatch(command):
+        status("LOOK", f"no tests: {none[1]}")
+    elif not command or re.fullmatch(r"none\W*", command, re.IGNORECASE):
+        fail("Test is empty: give the repo's check command, or `none: <why>`")
+    elif not run_test:
+        tested = False
+        status("NOT FINAL", f"tests not run: {command}")
+    else:
+        print(f"running: {command}", flush=True)
+        code, output, seconds = _run_test(command, repo)
+        if code:
+            fail(f"{command} ({seconds:.0f}s)")
+            print("\n".join(output.strip().splitlines()[-15:]))
+        else:
+            status("ok", f"{command} ({seconds:.0f}s)")
 
     edited, added, before = _uncommitted(rnd)
     patterns = [p.strip(" `") for p in fields.get("Keep out", "").split(",") if p.strip(" `")]
@@ -327,23 +376,6 @@ def check(path: Path, repo: Path, *, run_test: bool = True) -> int:
         status("LOOK", f"new files that aren't in git: {_some(added)}")
     if before:
         status("LOOK", f"uncommitted since before this round, so not part of it: {_some(before)}")
-
-    command, tested = fields.get("Test", ""), True
-    if re.match(r"none\b", command, re.IGNORECASE) and command[4:].strip(" :.,-"):
-        status("LOOK", f"no tests: {command[4:].strip(' :.,-')}")
-    elif not command or re.fullmatch(r"none\W*", command, re.IGNORECASE):
-        fail("Test is empty: give the repo's check command, or `none: <why>`")
-    elif not run_test:
-        tested = False
-        status("NOT FINAL", f"tests not run: {command}")
-    else:
-        print(f"running: {command}", flush=True)
-        code, output, seconds = _run_test(command, repo)
-        if code:
-            fail(f"{command} ({seconds:.0f}s)")
-            print("\n".join(output.strip().splitlines()[-15:]))
-        else:
-            status("ok", f"{command} ({seconds:.0f}s)")
 
     counts = [f"{n} {s}" for s in STATUSES if (n := sum(i.state == s and not i.problems for i in items))]
     if bad := sum(bool(i.problems) for i in items) + len(unreadable):

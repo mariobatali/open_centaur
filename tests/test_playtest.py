@@ -54,7 +54,7 @@ class PlaytestTest(unittest.TestCase):
         self.git("commit", "-qm", text)
         return self.git("rev-parse", "--short=10", "HEAD")
 
-    def fill(self, *rows: str, **fields: str) -> None:
+    def fill_only(self, *rows: str, **fields: str) -> None:
         """Rows without the outer bars. The defaults cover every line and need no test."""
         text = self.list.read_text(encoding="utf-8")
         text = text.replace("|---" * 6 + "|\n", "|---" * 6 + "|\n" + "".join(f"| {r} |\n" for r in rows))
@@ -63,6 +63,9 @@ class PlaytestTest(unittest.TestCase):
             self.assertIn(f"- {label}: \n", text)
             text = text.replace(f"- {label}: \n", f"- {label}: {value}\n")
         self.list.write_text(text, encoding="utf-8")
+
+    def fill(self, *rows: str, **fields: str) -> None:
+        self.fill_only(*rows, **fields)
         self.git("commit", "-qam", "fill")
 
     def check(self, **kwargs) -> tuple[int, str]:
@@ -125,6 +128,8 @@ class PlaytestTest(unittest.TestCase):
             f"done | `{self.fix}` | {script}": "isn't a clip",
             f"done | `{self.fix}` | {self.clip}, gone.mp4": "missing or empty",
             f"done | `{self.fix}` | none": "say why",
+            f"done | `{self.fix}` | none yet": "isn't a clip",
+            f"done | `{self.fix}` | none.mp4": "missing or empty",
             "your call | | ": "say what the choice is",
             "skipped | | ": "say why",
             f"finished | {good}": "status must start with",
@@ -154,6 +159,14 @@ class PlaytestTest(unittest.TestCase):
         self.git("revert", "--no-edit", self.fix)
         self.commit("game.txt", "v2")
         self.assert_fails("undone later")
+
+    def test_replaced_lines_are_pointed_out_not_failed(self):
+        self.commit("game.txt", "v0\nother")  # the fix undone by hand, next to unrelated work
+        self.fill(self.done())
+        code, out = self.check()
+        self.assertEqual((code, "check it still holds" in out), (0, True), out)
+        self.commit("game.txt", "v1\nother")
+        self.assertNotIn("check it still holds", self.check()[1])
 
     def test_evidence_can_have_commas_or_be_several_files(self):
         odd = self.repo.parent / "boss, phase 2 \u2728.png"
@@ -189,9 +202,13 @@ class PlaytestTest(unittest.TestCase):
     def test_removed_notes_are_noticed(self):
         self.fill(f"1 | 2-3 | a | {TODO}")
         text = self.list.read_text(encoding="utf-8")
-        self.list.write_text(text.replace("> [3] - enemy speed??\n", ""), encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "none missing"):
-            self.check()
+        new = "> [5] - and a new one\n"
+        for gone, added in (("> [3] - enemy speed??\n", ""), ("> [4] - menu glow\n", ""), ("> [3] - enemy speed??\n", new)):
+            self.list.write_text(text.replace(gone, "") + added, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "none missing"):
+                self.check()
+        self.list.write_text(text + new, encoding="utf-8")
+        self.assertIn("line 5 isn't in the table", self.check()[1])
 
     def test_a_number_used_twice_fails(self):
         self.fill(f"1 | 2-4 | a | {TODO}", f"1 | 2 | b | {TODO}")
@@ -218,15 +235,25 @@ class PlaytestTest(unittest.TestCase):
                 self.assertEqual(playtest._is_kept_out("Dist/App.js", "dist"), expected)
 
     def test_uncommitted_work_fails_but_the_owners_older_edits_do_not(self):
-        self.fill(f"1 | 2-4 | a | {TODO}", keep_out="other.txt")
+        self.commit("prefs.txt", "a")
+        (self.repo / "prefs.txt").unlink()
         self.write("game.txt", "owner", age=3600)
-        self.write("other.txt", "owner", age=3600)
+        self.write("mine/a, b.txt", "owner", age=3600)
+        self.list.unlink()
+        playtest.new(self.list, self.repo, NOTES, title="Round 6")
+        self.git("add", "docs")
+        self.fill_only(f"1 | 2-4 | a | {TODO}", keep_out="mine")
         code, out = self.check()
         self.assertEqual(code, 0, out)
-        self.assertIn("uncommitted since before this round, so not part of it: game.txt, other.txt", out)
+        self.assertIn("uncommitted since before this round, so not part of it: game.txt, prefs.txt, mine/a, b.txt", out)
+        # Edited again by the agent, or new with an old date: part of this round.
         self.write("game.txt", "agent")
         self.assert_fails("not committed: game.txt")
-        self.git("checkout", "-q", "--", "game.txt")
+        self.write("game.txt", "owner", age=3600)
+        self.write("saves.txt", age=3600)
+        self.git("add", "saves.txt")
+        self.assert_fails("not committed: saves.txt")
+        self.git("rm", "-qf", "saves.txt")
         self.write("notes.tmp")
         code, out = self.check()
         self.assertEqual((code, "new files that aren't in git: notes.tmp" in out), (0, True), out)
@@ -237,6 +264,10 @@ class PlaytestTest(unittest.TestCase):
         self.assertEqual((code, "broken-thing" in out), (1, True), out)
         code, out = self.check(run_test=False)
         self.assertEqual((code, "NOT FINAL" in out), (2, True), out)
+
+    def test_files_the_test_command_writes_are_seen(self):
+        self.fill(f"1 | 2-4 | a | {TODO}", test="echo x > game.txt")
+        self.assert_fails("not committed: game.txt")
 
     def test_skipping_the_tests_does_not_hide_a_failure(self):
         self.fill(self.done(look="gone.mp4"), test="exit 0")
