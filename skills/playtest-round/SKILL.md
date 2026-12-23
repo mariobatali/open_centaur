@@ -14,7 +14,7 @@ The owner writes notes in any shape. Never ask them to reformat. The list is you
 checks it, because "all done" from an agent (you included) is not evidence.
 
 ## 1. Start the list
-Save the message word for word to a scratch file, then, before any work:
+Save the message word for word to a scratch file outside the repo, then, before any work:
 
 ```text
 centaur playtest new docs/playtests/2026-12-23-round-6.md --title "Playtest notes: round 6" --notes <scratch file> --test "<the repo's check command>" --keep-out "assets/final" "saves"
@@ -52,7 +52,7 @@ centaur playtest check docs/playtests/2026-12-23-round-6.md
 ```
 
 - `FAIL`: that claim doesn't hold. Fix the work or change the status, never the check. If uncommitted
-  files aren't yours, don't commit or stash them: ask.
+  files aren't yours, don't commit, stash or restore them: ask.
 - `LOOK`: the script can't decide. Settle each one, or tell the owner.
 - `NOT FINAL`: you used `--no-test`. Run it without before you report.
 

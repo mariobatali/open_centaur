@@ -49,7 +49,7 @@ class Round:
     repo: Path
     base: str
     started: float
-    dirty: list[str]  # files and folders that were uncommitted when it started
+    dirty: dict[str, bool]  # files and folders already uncommitted when it started: still there then?
     list_file: str  # as git names it
     changed: set[str]  # files whose committed content differs from the base
     reverted: set[str]
@@ -96,7 +96,7 @@ def new(path: Path, repo: Path, notes: str, *, title: str, test: str = "", keep_
     for line in notes.strip("\r\n").splitlines():
         number += bool(line.strip())
         quoted.append(f"> [{number}] {line.rstrip()}" if line.strip() else ">")
-    dirty = [f"`{name}`" for _, name in _status(repo)]
+    dirty = [f"`{name}`" + ("" if (repo / name).exists() else " (deleted)") for _, name in _status(repo)]
     now = datetime.now().astimezone()
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(path, "\n".join([
@@ -239,19 +239,22 @@ def _is_kept_out(path: str, pattern: str) -> bool:
     return fnmatchcase(path, pattern) or path.startswith(pattern + "/") or fnmatchcase(path, pattern + "/*")
 
 
-def _uncommitted(rnd: Round) -> tuple[list[str], list[str], list[str]]:
-    """Files git sees as edited, as new, and either of those from before this round."""
-    edited, added, before = [], [], []
+def _uncommitted(rnd: Round) -> tuple[list[str], list[str], list[str], list[str]]:
+    """What git sees as edited, as new, as unchanged since before this round, and what of that is lost."""
+    edited, added, before, found = [], [], [], set()
     for state, name in _status(rnd.repo, "-uall"):
         file = rnd.repo / name
         if name == rnd.list_file:
             continue
-        known = any(name == d or (d.endswith("/") and name.startswith(d)) for d in rnd.dirty)
-        if known and not (file.is_file() and file.stat().st_mtime >= rnd.started):
+        known = next((d for d in rnd.dirty if name == d or (d.endswith("/") and name.startswith(d))), None)
+        if known and file.exists() != rnd.dirty[known]:
+            continue  # deleted since, or brought back: lost
+        found.add(known)
+        if known and not (file.exists() and file.stat().st_mtime >= rnd.started):
             before.append(name)
         else:
             (added if state == "??" else edited).append(name)
-    return edited, added, before
+    return edited, added, before, sorted(rnd.dirty.keys() - found - rnd.changed - {rnd.list_file})
 
 
 def _run_test(command: str, repo: Path) -> tuple[int, str, float]:
@@ -278,7 +281,8 @@ def _read_round(path: Path, repo: Path, fields: dict[str, str]) -> Round:
     file, top = path.resolve(), repo.resolve()
     return Round(
         repo, base, started,
-        dirty=re.findall(r"`([^`]+)`", fields.get("Already uncommitted", "")),
+        dirty={name: not gone for name, gone in
+               re.findall(r"`([^`]+)`( \(deleted\))?", fields.get("Already uncommitted", ""))},
         list_file=file.relative_to(top).as_posix() if file.is_relative_to(top) else "",
         changed=set(_git(repo, "diff", "--name-only", "--no-renames", base, "HEAD")[1].splitlines()),
         reverted=_reverted(repo, base),
@@ -363,13 +367,15 @@ def check(path: Path, repo: Path, *, run_test: bool = True) -> int:
         else:
             status("ok", f"{command} ({seconds:.0f}s)")
 
-    edited, added, before = _uncommitted(rnd)
+    edited, added, before, lost = _uncommitted(rnd)
     patterns = [p.strip(" `") for p in fields.get("Keep out", "").split(",") if p.strip(" `")]
     touched = sorted(p for p in rnd.changed.union(edited, added) if any(_is_kept_out(p, k) for k in patterns))
     if touched:
         fail(f"off-limits files changed in git: {_some(touched)}")
     elif patterns:
         status("ok", "no off-limits files changed in git")
+    if lost:
+        fail(f"edits from before this round are gone; tell the owner: {_some(lost)}")
     if edited:
         fail(f"not committed: {_some(edited)}")
     if added:
