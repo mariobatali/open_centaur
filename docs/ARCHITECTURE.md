@@ -1,6 +1,6 @@
 # Centaur Style Orchestration — Architecture
 
-**Gemini (Antigravity / `agy`), OpenAI (Codex), Claude, and OMP (`oh-my-pi`)** share one portable rulebook and seven skills across **Tern**, **Windows T3 Code**, and **Linux compute servers**.
+**Gemini (Antigravity / `agy`), OpenAI (Codex), Claude, and OMP (`oh-my-pi`)** share one portable rulebook and eight skills across **Tern**, **Windows T3 Code**, and **Linux compute servers**.
 
 ## 1 · Control Plane & Configuration Sync
 
@@ -14,7 +14,7 @@
 
 | Node | Models / Runtime | Purpose | Source |
 |---|---|---|---|
-| **Shared Core** | `core/FLOW.md` (<= 10 KB), 7 skills, `centaur bootstrap` | One synced rulebook + portability spine across `~/.gemini`, `~/.codex`, `~/.claude`, and `~/.omp`. | [`core/FLOW.md`](../core/FLOW.md), [`bootstrap.py`](../centaur_style/bootstrap.py) |
+| **Shared Core** | `core/FLOW.md` (<= 10 KB), 8 skills, `centaur bootstrap` | One synced rulebook + portability spine across `~/.gemini`, `~/.codex`, `~/.claude`, and `~/.omp`. | [`core/FLOW.md`](../core/FLOW.md), [`bootstrap.py`](../centaur_style/bootstrap.py) |
 | **Runtime Lanes** | Tern (MCP delegates) · T3 Code (`delegate_task`) · OMP | Interchangeable hosts reading the same synced rules/skills, with `tern/` and `t3/` worktree isolation. | [`core/FLOW.md`](../core/FLOW.md) |
 | **1 · Conductor** | `gemini-4-neon (high)` (4–6 turns budget) or Partner Lead | Plans, picks AMS topology, runs `ams-debate`, commits `round N:`, holds 1 final verdict on high-stakes merges. | [`skills/ams-debate/SKILL.md`](../skills/ams-debate/SKILL.md) |
 | **2 · Builders** | `gpt-6.3-astra` (`low`/`med`/`high`) · `opus` 5.5 (`low`/`med`/`high`) · fallback `helium` (`low`/`med`) | Effort-tiered parallel coding, `REVISE` repairs, and verbose scans in isolated git worktrees (API keys stripped). | [`core/FLOW.md`](../core/FLOW.md) |
@@ -37,7 +37,7 @@ An optional [private wiki](WIKI.md) holds sourced history. The CLI reads Markdow
 ## Day-to-Day Commands (Windows & Linux)
 
 ```bash
-# Audit rules, seven skills, wiki lint, and theme assets when configured
+# Audit rules, eight skills, wiki lint, and theme assets when configured
 uv run centaur check
 
 # Query the private git wiki on demand

@@ -6,6 +6,7 @@ Applies to Gemini (`agy`/`antigravity`), GPT (`codex`), and Claude (`claude`/`cl
 - Creative lead style: short, lowercase prompts; approves with `"continue"`/`"go ahead"`. Don't ask about typos — act, then show the result.
 - Visual/audio work is judged by looking and listening; `"tests pass"` is not done.
 - After any change, state what is live vs needs reload/new chat/restart, give shortest steps to try it (app/device/tab), and flag risks to running sessions before suggesting a restart.
+- 3+ playtest or feedback notes at once: use `playtest-round`. A note is done only when `centaur playtest check` passes.
 - End user-visible changes with one copy-paste verification command and the specific difference to look, listen, or feel for.
 
 ## Models & Deterministic Delegation Playbook
@@ -74,7 +75,7 @@ Otherwise ask first only for: `astra` `xhigh`/`max`/`ultra`/`priority` without h
 Overrides: `flow:build`, `flow:eyecheck`, `flow:debate`, `flow:quick`, `flow:rsi`.
 
 ## Global skills
-`ams-debate`, `ams-judge`, `harness-rsi`, `workspace-health`, `socratic-tutor`, `avoid-ai-writing`, `extract-taste` (kept in sync by `centaur sync-skills`; each tool lists what they do).
+`ams-debate`, `ams-judge`, `harness-rsi`, `playtest-round`, `workspace-health`, `socratic-tutor`, `avoid-ai-writing`, `extract-taste` (kept in sync by `centaur sync-skills`; each tool lists what they do).
 
 ## Rounds, context, hygiene, and safety
 - **Rounds & reverts:** commit approved rounds as `round N: <what changed>` (`t3/` or `tern/` worktrees); commit before risky experiments; restore reverts from git and name the commit. Push at milestones or when asked.

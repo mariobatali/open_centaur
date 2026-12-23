@@ -10,13 +10,15 @@ It is pure Python (3.12+, stdlib only, run through `uv`), has no server or datab
 
 ## What you get
 - **One global rulebook** ([`core/FLOW.md`](./core/FLOW.md), capped at 10 KB): model routing, delegation topologies, quota rules, and a standard dispatch header. It is installed as a marked block, so your other text in those files is left alone.
-- **Seven skills** linked into every agent: four local ones built on Agent Management Science (AMS) and workspace ops ideas, plus three pulled from upstream repos (see [`core/skills.json`](./core/skills.json)).
+- **Eight skills** linked into every agent: five local ones built on Agent Management Science (AMS) and workspace ops ideas, plus three pulled from upstream repos (see [`core/skills.json`](./core/skills.json)).
   - `ams-debate`: isolated explorers from different model families, then a synthesis that keeps their disagreements visible.
   - `ams-judge`: a fresh cross-family judge reads the raw diff, reruns checks, and tests at least one counterfactual.
   - `harness-rsi`: a recursive self-improvement loop for the harness itself, with blind A/B selection and a git ledger.
+  - `playtest-round`: turns a long feedback message into a list where every note ends as done, your call, or not started.
   - `workspace-health`: read-only weekly workspace health, storage, git, toolchain, and bloat-prevention scorecard.
   - `socratic-tutor` (Jane Street), `avoid-ai-writing` (Conor Bronsdon), `extract-taste` (ibelick).
 - **Machine profiles**: a small overlay per machine (Windows T3 Code, Linux + OMP) appended to the shared rules. Private profiles stay outside this repo.
+- **`centaur playtest`**: checks that list against git, the clips and the tests, so "done" never rests on an agent's word.
 - **`centaur wiki`**: optional read-only lookup and lint over a private Markdown wiki.
 - **`centaur sys1`**: optional local yes/no gate on a screenshot, using Ollama `gemma4:12b`, that abstains when unsure.
 
@@ -97,6 +99,7 @@ uv run centaur check
 The tests also block personal home-directory paths from shipping in the rules, overlays, and figures, and keep `core/FLOW.md` under 10 KB.
 
 ## Changelog
+- **1.6.0**: `centaur playtest new|check` and the `playtest-round` skill.
 - **1.5.0**: One source for changing facts. `centaur route` checks live quota through a probe your profile names, needs more headroom for long jobs, and `--slices N` puts parallel builders on different providers. Profiles can add `machine.json` (repos, active branches, push policy, generated blocks) and `overlay.<tool>.md`. OMP extensions get the panel as `~/.omp/agent/centaur-panel.json`. Shared rules are shorter, and delegates are told not to delegate.
 - **1.4.2**: Claude moves to 5.6 with exact model IDs in both runtimes (the CLI's `opus` alias still resolved to 5.5). New `sonnet` slot leads `scan`.
 - **1.4.1**: Replaced retired `gemini-4-hydrogen` with `gemini-helium` across the 4-model panel (`gemini-4-neon`, `gemini-helium`, `gpt-6.3-astra`, `opus`), skills, docs, diagrams, and regression tests.

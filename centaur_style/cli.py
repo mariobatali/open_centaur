@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from centaur_style import __version__, bootstrap, machine, paths, quota, routing, rules, skills, sys1, wiki
+from centaur_style import __version__, bootstrap, machine, paths, playtest, quota, routing, rules, skills, sys1, wiki
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -42,6 +42,19 @@ def build_parser() -> argparse.ArgumentParser:
     brief.add_argument("--project", help="Include this project's notes alongside shared notes")
     brief.add_argument("--limit", type=int, choices=range(1, 11), default=5)
     brief.add_argument("query", nargs="?", default="", help="Quoted keywords")
+
+    p_play = sub.add_parser("playtest", help="Keep and check the list of the owner's playtest notes")
+    steps = p_play.add_subparsers(dest="action", required=True)
+    p_new = steps.add_parser("new", help="Start a list from the notes, word for word")
+    p_new.add_argument("--title", default="Playtest notes")
+    p_new.add_argument("--notes", default="-", help="UTF-8 text file with the notes (default: standard input)")
+    p_new.add_argument("--test", default="", help="Command that has to pass at the end of the round")
+    p_new.add_argument("--keep-out", nargs="*", default=[], metavar="GLOB", help="Files the round must not touch")
+    p_check = steps.add_parser("check", help="Prove what the list claims (exit 1 when something doesn't hold)")
+    p_check.add_argument("--no-test", action="store_true", help="Skip the test command, e.g. mid-round")
+    for step in (p_new, p_check):
+        step.add_argument("file", type=Path, help="The list, a Markdown file")
+        step.add_argument("--repo", type=Path, help="Repo the notes are about (default: the current one)")
 
     p_route = sub.add_parser("route", help="Resolve deterministic delegate args for a task from core/routes.toml")
     p_route.add_argument("task", help="Task key (quick, scan, plan, build, complex, debate, eyecheck, judge_static, judge_test, verdict)")
@@ -118,6 +131,14 @@ def _dispatch(argv: list[str]) -> int:
         if args.action == "lint":
             return wiki.lint(root)
         print(wiki.brief(root, args.project, args.query, args.limit))
+        return 0
+    if args.command == "playtest":
+        repo = playtest.repo_root(args.repo or Path.cwd())
+        if args.action == "check":
+            return playtest.check(args.file, repo, run_test=not args.no_test)
+        raw = sys.stdin.buffer.read() if args.notes == "-" else Path(args.notes).read_bytes()
+        playtest.new(args.file, repo, raw.decode("utf-8-sig"), title=args.title, test=args.test, keep_out=args.keep_out)
+        print(f"started {args.file}: fill in one row per note, then run `centaur playtest check {args.file}`")
         return 0
     if args.command in {"bootstrap", "check"}:
         return bootstrap.run_bootstrap(check=args.command == "check" or args.check, profile=args.profile)
