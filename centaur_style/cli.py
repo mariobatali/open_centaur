@@ -48,10 +48,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_new = steps.add_parser("new", help="Start a list from the notes, word for word")
     p_new.add_argument("--title", default="Playtest notes")
     p_new.add_argument("--notes", default="-", help="UTF-8 text file with the notes (default: standard input)")
-    p_new.add_argument("--test", default="", help="Command that has to pass at the end of the round")
+    p_new.add_argument("--test", default="", help="Command that has to pass at the end of the round, or 'none: <why>'. `check` runs it, so join steps with &&")
     p_new.add_argument("--keep-out", nargs="*", default=[], metavar="GLOB", help="Files the round must not touch")
-    p_check = steps.add_parser("check", help="Prove what the list claims (exit 1 when something doesn't hold)")
-    p_check.add_argument("--no-test", action="store_true", help="Skip the test command, e.g. mid-round")
+    p_check = steps.add_parser("check", help="Test what the list claims and run its Test command (exit 1: a claim doesn't hold, 2: tests skipped)")
+    p_check.add_argument("--no-test", action="store_true", help="Skip the test command mid-round; the result is not final")
     for step in (p_new, p_check):
         step.add_argument("file", type=Path, help="The list, a Markdown file")
         step.add_argument("--repo", type=Path, help="Repo the notes are about (default: the current one)")

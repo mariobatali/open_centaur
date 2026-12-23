@@ -18,7 +18,7 @@ It is pure Python (3.12+, stdlib only, run through `uv`), has no server or datab
   - `workspace-health`: read-only weekly workspace health, storage, git, toolchain, and bloat-prevention scorecard.
   - `socratic-tutor` (Jane Street), `avoid-ai-writing` (Conor Bronsdon), `extract-taste` (ibelick).
 - **Machine profiles**: a small overlay per machine (Windows T3 Code, Linux + OMP) appended to the shared rules. Private profiles stay outside this repo.
-- **`centaur playtest`**: checks that list against git, the clips and the tests, so "done" never rests on an agent's word.
+- **`centaur playtest`**: checks that list against git, the clips and the tests. It catches dropped notes and "done" without a commit or a fresh clip; whether the clip shows the right thing is still for eyes and ears.
 - **`centaur wiki`**: optional read-only lookup and lint over a private Markdown wiki.
 - **`centaur sys1`**: optional local yes/no gate on a screenshot, using Ollama `gemma4:12b`, that abstains when unsure.
 
