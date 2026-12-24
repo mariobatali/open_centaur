@@ -50,7 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_chats = sub.add_parser("chats", help="List the owner's chats in any app, to pick one up in another")
     p_chats.add_argument("repo", nargs="?", help="Only chats in this repo (a name in machine.json, or a folder)")
     p_chats.add_argument("--find", default="", metavar="WORDS", help="Only chats with these words in the title")
-    p_chats.add_argument("--calling", default="", metavar="TEXT", help="Only chats whose agent lately wrote this in a tool call, word for word")
+    p_chats.add_argument("--calling", nargs="+", metavar="TEXT", help="Only chats whose agent lately made a tool call that holds all of these")
     p_chats.add_argument("--days", type=float, default=chats.DAYS, help="How far back to look (default: %(default)s)")
     p_chats.add_argument("--json", action="store_true")
     p_chat = sub.add_parser("chat", help="What a new lead needs to carry on with a chat: files, summary, conversation, work done")
@@ -206,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return _dispatch(list(sys.argv[1:] if argv is None else argv))
     except (OSError, RuntimeError, ValueError) as exc:
-        print(f"centaur: {exc}", file=sys.stderr)
+        print(f"centaur: {chats.clean(exc)}", file=sys.stderr)
         return 1
 
 
@@ -264,19 +264,15 @@ def _dispatch(argv: list[str]) -> int:
         found, mine = _chats(args.repo, args.days)[0], chats.own_key()
         listed = [c for c in found.chats if all(w in c.title.lower() for w in args.find.lower().split()) and (not args.calling or chats.called_with(c, args.calling))]
         if args.json:
-            print(json.dumps([{"id": c.id, "app": c.app, "title": c.title, "model": c.model, "folder": c.folder, "at": c.at, "mine": c.key == mine} for c in listed]))
+            print(json.dumps([{"id": c.id, "app": c.app, "title": c.title, "model": c.model, "folder": chats.clean(c.folder), "at": c.at, "mine": c.key == mine} for c in listed]))
             print("\n".join(found.unread), end="", file=sys.stderr)
         else:
             print("\n".join([chats.line(c, mine=mine) for c in listed[:30]] + found.unread) or "no chats found")
         return 0
     if args.command == "chat":
         mine = chats.own_key() if args.which.lower() == "last" else ""
-        for days in (90, 36500):  # the recent ones first, as reading them all takes longer
-            listed, inside = _chats(None, days)
-            others = [c for c in listed.chats if not mine or c.key != mine]
-            if chats.matching(others, args.which):
-                break
-        chat = chats.pick(others, args.which)
+        listed, inside = _chats(None, 36500)  # all of them: it may have taken over from an old one
+        chat = chats.pick([c for c in listed.chats if not mine or c.key != mine], args.which)
         print(chats.search(chat, args.find) if args.find else chats.handoff(chat, listed.chats, budget=max(4000, args.max), inside=inside))
         return 0
     if args.command == "clean":

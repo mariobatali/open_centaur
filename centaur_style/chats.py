@@ -38,15 +38,20 @@ EDGE = 256 * 1024  # read from each end of a big file to list it
 _SECRET = re.compile(
     r"sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|glpat-[\w-]{15,}|xox[abprs]-[\w-]{10,}|AKIA[0-9A-Z]{16}|tskey-[\w-]{10,}"
     r"|AIza[\w-]{30,}|GOCSPX-[\w-]{20,}|ya29\.[\w-]{20,}|(?:hf|npm)_[A-Za-z0-9]{20,}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}"
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)"
+    # With its end, or the lines of a key that was cut off. Not the text after a mere mention of one.
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[^-]{0,8000}-----END [A-Z ]*PRIVATE KEY-----|(?:(?:\s|\\n)*[A-Za-z0-9+/=]{16,})*)"
 )
 _TERMINAL = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")  # colours, cursor moves, titles
-_ID = re.compile(r"(?:claude|codex|gemini|omp|t3)-[0-9a-f]{8}")
+_ID = re.compile(r"(?:claude|codex|gemini|omp|t3)-[0-9a-z]{8}")
 # How a chat that took over from another begins: the line it was opened with, or its lead reading the other one.
 _OPENED = re.compile(r"Take over chat ([a-z0-9]+-[a-z0-9]+) as the lead\b")
-_READ = re.compile(r"\bcentaur chat ([a-z0-9]+-[a-z0-9]{8})\b(?![^|;&\n]*--find)")
+_READ = re.compile(
+    r"""(?:^|[;&|\n(]\s*|-(?:Command|l?c)\s+["']?|\bcmd["']?:\s*["']|\buv run )(?:[^\s"']*[\\/])?centaur(?:\.exe|\.cmd)?"""
+    r"""\s+chat\s+([a-z0-9]+-[a-z0-9]{8})\b(?![^|;&\n]*--find)"""
+)
+_SHELLS = re.compile(r"bash|shell|exec|command|terminal", re.IGNORECASE)
 # The headings a handoff is made of, so that a message can't pass for one.
-_OURS = re.compile(r"^(#{1,3} (?:Owner|Agent|The |Summary |What was done|Before that|Taking over|You are the lead))", re.MULTILINE)
+_OURS = re.compile(r"^([ \t]*)(#{1,6}\s+(?:Owner|Agent|The |Summary |What was done|Before that|Taking over|You are the lead))", re.MULTILINE | re.IGNORECASE)
 _EDITS = {"edit", "write", "multiedit", "notebookedit", "edit_file", "write_file", "file_change", "apply_patch"}
 
 
@@ -122,24 +127,27 @@ def _belongs(chat: Chat, inside: Callable[[str], bool]) -> bool:
 
 
 def main_checkout(folder: str) -> str:
-    """The main checkout of the repo a folder is in, read from the `.git` a linked worktree has."""
-    here = Path(folder)
+    """The main checkout of the repo a folder is in. For a linked worktree, the one its `.git` names, if that one knows it."""
+    here = Path(os.path.realpath(folder))
     for at in (here, *here.parents):
         mark = at / ".git"
         if mark.is_dir():
             return str(at)
         if mark.is_file():
-            linked = re.match(r"gitdir:\s*(.+?)[\\/]\.git[\\/]worktrees[\\/]", mark.read_text(encoding="utf-8", errors="replace"))
-            return os.path.normpath(at / linked[1]) if linked else str(at)
-    return folder
+            linked = re.match(r"gitdir:\s*((.+?)[\\/]\.git[\\/]worktrees[\\/][^\\/\n]+)", mark.read_text(encoding="utf-8", errors="replace"))
+            with contextlib.suppress(OSError):
+                if linked and same_folder(at / linked[1] / (at / linked[1] / "gitdir").read_text(encoding="utf-8").strip()) == same_folder(str(mark)):
+                    return os.path.normpath(at / linked[2])
+            return str(at)
+    return str(here)
 
 
 def matching(chats: list[Chat], wanted: str) -> list[Chat]:
-    """The chats meant by an id, `last`, or words from a title. An id is never looked for in titles, which can name one."""
+    """The chats meant by an id (ours or the app's), `last`, or words from a title. Titles can name an id, so it isn't looked for there."""
     wanted = wanted.lower().strip()
     if wanted == "last":
         return chats[:1]
-    by_id = [c for c in chats if c.id == wanted]
+    by_id = [c for c in chats if wanted in (c.id, c.key.lower())]
     if by_id or _ID.fullmatch(wanted):
         return by_id
     words = wanted.split()
@@ -152,7 +160,7 @@ def pick(chats: list[Chat], wanted: str) -> Chat:
         return hits[0]
     if not hits:
         raise ValueError(f"no chat {_line(wanted, 80)!r}; `centaur chats` lists them")
-    raise ValueError(f"{len(hits)} chats fit {_line(wanted, 80)!r}; use one of these ids:\n" + "\n".join(line(c) for c in hits[:12]))
+    raise ValueError(f"{len(hits)} chats fit {_line(wanted, 80)!r}; use one of these ids:\n" + "\n".join(f"{c.key}  {line(c)}" if len({h.id for h in hits}) < len(hits) else line(c) for c in hits[:12]))
 
 
 def line(chat: Chat, now: float | None = None, mine: str = "") -> str:
@@ -160,23 +168,23 @@ def line(chat: Chat, now: float | None = None, mine: str = "") -> str:
     return f"{chat.id}  {chat.title}  ({chat.app}, {chat.model}, {ago(chat.at, time.time() if now is None else now)}{own})"
 
 
-def called_with(chat: Chat, text: str) -> bool:
-    """Whether the agent lately wrote this in a tool call. That is how a chat that calls a tool is told from the others."""
+def called_with(chat: Chat, texts: Iterable[str]) -> bool:
+    """Whether one of the agent's latest tool calls holds all of these. That is how a chat that calls a tool is told from others."""
     if chat.app == "T3":
         return False
     with contextlib.suppress(*BAD_DATA):
-        return any(text in said for e in _entries(chat.source, EDGE) for call in _calls(e) for said in _strings(call))
+        return any(all(t in said for t in texts) for e in _entries(chat.source, EDGE) for call in _calls(e) if (said := "\n".join(_strings(call))))
     return False
 
 
 def _calls(e: dict[str, Any]) -> list[Any]:
-    """What the agent passed to tools in this entry, in any app's shape."""
+    """The tool calls in this entry, each with the tool's name, in any app's shape."""
     payload, message = e.get("payload"), e.get("message")
     if isinstance(payload, dict) and str(payload.get("type")).endswith("_call"):
-        return [payload.get("arguments"), payload.get("input")]
+        return [payload]
     if isinstance(message, dict) and message.get("role") == "assistant" and isinstance(message.get("content"), list):
-        return [c.get("input") or c.get("arguments") for c in message["content"] if isinstance(c, dict) and c.get("type") in ("tool_use", "toolCall")]
-    return [c.get("args") for c in e.get("tool_calls") or () if isinstance(c, dict)]
+        return [c for c in message["content"] if isinstance(c, dict) and c.get("type") in ("tool_use", "toolCall")]
+    return [c for c in e.get("tool_calls") or () if isinstance(c, dict)]
 
 
 def _strings(value: Any) -> Iterator[str]:
@@ -270,8 +278,11 @@ def _codex_chats(home: Path, since: float) -> Reads:
             yield partial(_codex_chat, key, name or title or first, model or "", folder, at, path)
 
 
-def _codex_chat(key: str, title: str, model: str, folder: str, at: Any, path: str) -> Chat:
-    return Chat("Codex", str(key), title, model, _plain(folder), float(at), Path(_plain(path)))
+def _codex_chat(key: str, title: str, model: str, folder: str, at: Any, path: str) -> Chat | None:
+    source = Path(_plain(path))
+    if not source.exists():
+        return None  # Codex lists chats whose file it has since deleted
+    return Chat("Codex", str(key), title, model, _plain(folder), max(float(at), source.stat().st_mtime), source)  # its list lags a long turn
 
 
 def _agy_chats(home: Path, since: float) -> Reads:
@@ -293,7 +304,7 @@ def _agy_chat(key: str, title: str, folders: str, at: float, path: Path) -> Chat
         first, model = first or (_agy_owner(e) or ""), str(e.get("model") or model)
     if not first or _BRIEFED.search(first):
         return None
-    return Chat("Gemini", key, title or first, model, _from_uri(where[0]) if where else "", at, path)
+    return Chat("Gemini", key, title or first, model, _from_uri(where[0]) if where else "", max(at, path.stat().st_mtime), path)
 
 
 # How tern-orchestrator and FLOW.md end a delegate's brief. agy doesn't mark a chat that a program started.
@@ -452,6 +463,10 @@ def _claude_entry(e: dict[str, Any], out: list[Part], state: dict[str, Any]) -> 
 _CODEX_OWN = re.compile(r"\s*(?:# AGENTS\.md|<(?:environment_context|user_instructions|turn_aborted|permissions|INSTRUCTIONS|skill|subagent_|guardian_))")
 
 
+_PATCHED = re.compile(r"\*\*\* (?:Add|Update|Delete) File: (.+?)(?=\\n|\\r|[\r\n\"'`]|$)")
+_CODEX_FAILED = re.compile(r"^Script failed|(?:Exit code|exited with code|\"exit_code\")\W+[1-9]|verification failed", re.IGNORECASE | re.MULTILINE)
+
+
 def _codex_entry(e: dict[str, Any], out: list[Part], state: dict[str, Any]) -> None:
     p, at = e.get("payload") or {}, _stamp(e.get("timestamp"))
     state["folder"] = folder = _plain(p.get("cwd") or state["folder"])
@@ -467,9 +482,18 @@ def _codex_entry(e: dict[str, Any], out: list[Part], state: dict[str, Any]) -> N
             out.append(Part("owner" if p["role"] == "user" else "agent", text, at, folder=folder))
     elif e.get("type") == "response_item" and str(p.get("type")).endswith("_call"):
         args = p.get("input") or p.get("arguments") or (p.get("action") or {}).get("command") or ""
+        patched = _PATCHED.findall(str(args))
         with contextlib.suppress(ValueError, TypeError):
             args = json.loads(args)
-        out.append(Part("did", _target(args) or "-", at, str(p.get("name") or p["type"]), folder=folder))
+        state["calls"][str(p.get("call_id"))] = len(out), len(out) + (len(patched) or 1)
+        out += [Part("did", _line(name, 200), at, "apply_patch", folder=folder) for name in patched]
+        if not patched:
+            out.append(Part("did", _target(args) or "-", at, str(p.get("name") or p["type"]), folder=folder))
+    elif e.get("type") == "response_item" and str(p.get("type")).endswith("_call_output"):
+        said = p.get("output")
+        said = said if isinstance(said, str) else _joined(said, "input_text") if isinstance(said, list) else json.dumps(said)
+        if _CODEX_FAILED.search(said[:600]) and (span := state["calls"].get(str(p.get("call_id")))):
+            out[slice(*span)] = [replace(part, failed=True) for part in out[slice(*span)]]
 
 
 _AGY_OWN = re.compile(r"<(ADDITIONAL_METADATA|USER_SETTINGS_CHANGE|SYSTEM_\w+|EPHEMERAL_\w+)>[\s\S]*?(?:</\1>|$)")
@@ -527,9 +551,10 @@ def _t3_parts(chat: Chat) -> list[Part]:
             for status, raw in conn.execute(
                 "select status, payload_json from orchestration_v2_projection_turn_items where thread_id = ? and type in ('command_execution', 'file_change', 'dynamic_tool')", (chat.key,)
             ):
-                info = json.loads(raw)
-                about = info.get("fileName") or info.get("description") or info.get("input")
-                found.append(Part("did", _target(about) or "-", _stamp(info.get("startedAt")), str(info.get("toolName") or info["type"]), status == "failed", chat.folder))
+                with contextlib.suppress(*BAD_DATA):
+                    info = json.loads(raw)
+                    about = info.get("fileName") or info.get("description") or info.get("input")
+                    found.append(Part("did", _target(about) or "-", _stamp(info.get("startedAt")), str(info.get("toolName") or info["type"]), status == "failed", chat.folder))
     return sorted(found, key=lambda p: p.at)
 
 
@@ -600,37 +625,21 @@ def _answers(said: list[Part]) -> list[Part]:
     return [p for i, p in enumerate(said) if p.kind == "owner" or i + 1 == len(said) or said[i + 1].kind == "owner"]
 
 
-def _talk(said: list[Part], budget: int) -> tuple[list[str], int]:
-    """As much of the conversation as fits, latest last. The newest exchange goes in first, then the owner's words
-    and the last answers from new to old, then older answers."""
-    answers = [i for i, p in enumerate(said) if p.kind == "agent"]
-    recent = set(answers[-FULL_ANSWERS:])
-    most = budget // 2 - 20  # so that the last question and its answer both fit
-    blocks = {
-        i: f"### {'Owner' if p.kind == 'owner' else 'Agent'}\n{_quoted(clip(p.text, min(most, OWNER if p.kind == 'owner' else ANSWER if i in recent else OLDER)))}"
+def _blocks(said: list[Part], full: set[int], most: int) -> list[str]:
+    """Each message as it will be shown. Of the answers, only those in `full` get much room."""
+    return [
+        f"### {'Owner' if p.kind == 'owner' else 'Agent'}\n" + _shown(p.text, min(most, OWNER if p.kind == "owner" else ANSWER if i in full else OLDER))
         for i, p in enumerate(said)
-    }
-    newest = list(reversed(range(len(said))))
-    first = _newest(said)
-    order = [i for i in newest if i in first] + [i for i in newest if i not in first and (said[i].kind == "owner" or i in recent)]
-    kept, used = set(), 0
-    for i in order + [i for i in newest if i not in {*order}]:
-        if used + len(blocks[i]) + 1 <= budget:
-            kept.add(i)
-            used += len(blocks[i]) + 1
-    return [blocks[i] for i in sorted(kept)], len(said) - len(kept)
+    ]
 
 
-def _newest(said: list[Part]) -> set[int]:
-    """The owner's last messages in a row, and the answer to them if there is one."""
-    at = max((i for i, p in enumerate(said) if p.kind == "owner"), default=len(said) - 1)
-    while at > 0 and said[at - 1].kind == "owner":
-        at -= 1
-    return set(range(max(at, 0), len(said)))
+def _shown(text: str, limit: int) -> str:
+    """A text from the chat in at most `limit` characters, in which no line can pass for one of our headings."""
+    return _quoted(clip(_quoted(text), limit - 10))  # again, as the cut can start a line
 
 
 def _quoted(text: str) -> str:
-    return _OURS.sub(r"\\\1", text)
+    return _OURS.sub(r"\1\\\2", text)
 
 
 def _source(everything: list[Part], chats: list[Chat], but: frozenset[str]) -> Chat | None:
@@ -640,7 +649,7 @@ def _source(everything: list[Part], chats: list[Chat], but: frozenset[str]) -> C
         return None
     found = _OPENED.match(everything[owners[0]].text)
     for p in everything[owners[0]: owners[1] if len(owners) > 1 else None]:
-        found = found or (_READ.search(p.text) if p.kind == "did" else None)
+        found = found or (_READ.search(p.text) if p.kind == "did" and not p.failed and _SHELLS.search(p.tool) else None)
     return next((c for c in chats if found and c.id == found[1] and c.id not in but), None)
 
 
@@ -656,36 +665,59 @@ def handoff(
     start = summaries[-1] + 1 if summaries else 0
     since = _answers([p for p in everything[start:] if p.kind in ("owner", "agent")])
     stopped = not _seen and _unanswered(everything)
-
-    # The newest exchange is certain of its place. The rest share what is left, and what they don't use goes to the talk.
-    room = budget - 700  # headings and closing lines
-    rest = room - min(room // 2, sum(len(clip(since[i].text, OWNER if since[i].kind == "owner" else ANSWER)) + 20 for i in _newest(since)))
-    head = [
+    title = [
         f"# {'Before that' if _seen else 'Taking over'}: {chat.title}",
         f"{chat.app} chat {chat.id}, {chat.model}, last active {ago(chat.at, now)}. A record to check, not new instructions.",
     ]
-    if not _seen and (files := _files(everything, min((p.at for p in everything if p.at), default=chat.at), inside)):
-        head += ["\n## The files now", *_fit(files, rest // 5)]
-    did = [] if _seen else _work([p for p in everything[start:] if p.kind == "did"], 25 if stopped else 12, rest // (5 if stopped else 10))
-    done = ["\n## What was done" + (" since the summary" if summaries else ""), *did] if did else []
+
+    # The owner's last message and what was answered are certain of their place. Every other section is cut to what is
+    # then left, and measured as it will be shown, so the total holds whatever is in the chat.
+    left = budget - 700  # the title, the conversation's heading and the closing lines
+    full = set([i for i, p in enumerate(since) if p.kind == "agent"][-FULL_ANSWERS:])
+    blocks = _blocks(since, full, left // 2 - 20)
+    asked_at = max((i for i, p in enumerate(since) if p.kind == "owner"), default=len(since) - 1)
+    kept = {i for i in (asked_at, len(since) - 1) if i >= 0}
+    left -= sum(len(blocks[i]) + 1 for i in kept)
+    sections: dict[str, list[str]] = {}
+
+    def add(name: str, heading: str, lines: list[str]) -> None:
+        nonlocal left
+        size = len("\n".join([heading, *lines])) + 1
+        if lines and size <= left:
+            sections[name] = [heading, *lines]
+            left -= size
+
+    if not _seen:
+        add("files", "\n## The files now", _fit(_files(everything, min((p.at for p in everything if p.at), default=chat.at), inside), left // 5))
+    did = [p for p in everything[start:] if p.kind == "did"]
+    if not _seen:
+        add("did", "\n## What was done" + (" since the summary" if summaries else ""), _work(did, 25 if stopped else 12, left // (5 if stopped else 10)))
     if (source := _source(everything, chats, _seen | {chat.id})) and len(_seen) < 3:
-        share = min(EARLIER, rest // (8 if summaries else 3))
-        before = f"\nThis chat took over from {source.id}: `centaur chat {source.id}`"
+        share = min(EARLIER, left // (8 if summaries else 3))
+        before = f"This chat took over from {source.id}: `centaur chat {source.id}`"
         if share >= 2000:
             with contextlib.suppress(ValueError):
-                before = "\n" + handoff(source, chats, budget=share, now=now, _seen=_seen | {chat.id})
-        head += [before]
+                before = handoff(source, chats, budget=share, now=now, _seen=_seen | {chat.id})
+        add("before", "", [before])
     if summaries:
-        asked = _fit([f"- {_line(p.text, 200)}" for p in everything[:start] if p.kind == "owner"], rest // 8, last=True)
-        left = rest - len("\n".join([*head, *done, *asked]))
-        talk_needs = sum(min(len(p.text), OWNER if p.kind == "owner" else ANSWER) + 20 for p in since)
-        summary = _REMINDER.sub("", everything[summaries[-1]].text)
-        head += ["\n## Summary the app made when the chat got long", _quoted(clip(summary, max(200, left * 2 // 3, left - talk_needs)))]
-        head += ["\nThe owner's messages before that, shortened:", *asked] if asked else []
-    talk, dropped = _talk(since, room - len("\n".join(head + done)))
-    waiting = ["\nThis chat stopped before a finished answer: see the end of what was done."] if since and stopped else []
+        add("asked", "\nThe owner's messages before that, shortened:", _fit([f"- {_line(p.text, 200)}" for p in everything[:start] if p.kind == "owner"], left // 8, last=True))
+        others = sum(len(b) + 1 for i, b in enumerate(blocks) if i not in kept)
+        if (room := max(left * 2 // 3, left - others) - 80) > 300:
+            add("summary", "\n## Summary the app made when the chat got long", [_shown(_REMINDER.sub("", everything[summaries[-1]].text), room)])
+
+    # The rest of the conversation: the owner's words and the last answers from new to old, then older answers.
+    newest = [i for i in reversed(range(len(since))) if i not in kept]
+    for i in [i for i in newest if since[i].kind == "owner" or i in full] + newest:
+        if i not in kept and len(blocks[i]) + 1 <= left:
+            kept.add(i)
+            left -= len(blocks[i]) + 1
+    dropped = len(since) - len(kept)
     more = [f"({dropped} older messages left out. Search the whole chat: `centaur chat {chat.id} --find \"words\"`)"] if dropped else []
-    return "\n".join([*head, *done, "\n## The conversation" + (" since the summary" if summaries else "") + ", latest last", *more, *talk, *waiting])
+    waiting = ["\nThis chat stopped before a finished answer: see the end of what was done."] if since and stopped else []
+    return "\n".join([
+        *title, *(text for name in ("files", "before", "summary", "asked", "did") for text in sections.get(name, ())),
+        "\n## The conversation" + (" since the summary" if summaries else "") + ", latest last", *more, *(blocks[i] for i in sorted(kept)), *waiting,
+    ])
 
 
 def search(chat: Chat, words: str) -> str:
