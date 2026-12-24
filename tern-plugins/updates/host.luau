@@ -185,7 +185,9 @@ tern.block.define("page", {
 })
 
 local function tick()
-	if os.time() - (get("checked", "number") or 0) >= EVERY_S then
+	-- Its own clock: opening the page checks too, and must not put this off.
+	if not checking and os.time() - (get("rounds", "number") or 0) >= EVERY_S then
+		set("rounds", os.time())
 		check(function()
 			for _, app in get("apps", "table") or {} do
 				if auto() and wants_update(app) then
