@@ -40,6 +40,20 @@ class WikiTests(unittest.TestCase):
         self.assertNotIn("projects/blue", wiki.brief(self.root, "red", ""))
         self.assertIn("no active project page", wiki.brief(self.root, "typo", ""))
 
+    def test_a_page_is_found_from_every_repo_it_names_as_a_source(self):
+        page = self.root / "projects/blue.md"
+        page.write_text(page.read_text(encoding="utf-8").replace("abc123", "blue/tool, red_widget 1a2b3c"), encoding="utf-8")
+        for project in ("red_widget", "tool"):
+            with self.subTest(project=project):
+                found = wiki.brief(self.root, project, "secret")
+                self.assertIn("projects/blue.md", found)
+                self.assertNotIn("no active project page", found)
+        self.assertNotIn("secret", wiki.brief(self.root, "widget", "secret"))  # whole names only
+        self.assertNotIn("secret", wiki.brief(self.root, None, "secret"))
+
+    def test_a_name_without_pages_says_which_names_have_them(self):
+        self.assertIn("pages exist for: blue, red", wiki.brief(self.root, "typo", "bridge"))
+
     def test_expiry_boundary_and_lint(self):
         self.page("common", "- Temporary", "Expires: 2024-01-03\n")
         self.assertIn("Temporary", wiki.brief(self.root, None, "temporary", today=date(2024, 1, 2)))

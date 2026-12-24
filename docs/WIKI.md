@@ -30,7 +30,7 @@ uv run centaur wiki brief --project demo --limit 3 "release cache"
 
 ## What agents read
 
-Without keywords the brief lists active pages. With keywords it ranks individual bullets by distinct matching terms. Rare terms carry more weight and a matching title boosts the score. Ties favor project pages, then path and line. Results cite file, line, review date and source. Search is lexical, so try identifiers from the code. A miss provides no evidence.
+Without keywords the brief lists active pages. With keywords it ranks individual bullets by distinct matching terms. Rare terms carry more weight and a matching title boosts the score. Ties favor project pages, then path and line. `--project` finds pages filed under that name and pages whose Source names that repo. Results cite file, line, review date and source. Search is lexical, so try identifiers from the code. A miss provides no evidence.
 
 Pages under `projects/<slug>.md` or `projects/<slug>/` belong to one project. Other pages are shared. Use the main repository slug even in a worktree. Omitting the project selects shared pages only. The CLI validates the whole wiki before filtering. Scope controls relevance, not access. Anyone with filesystem access can read every page. Keep secrets and raw transcripts out.
 

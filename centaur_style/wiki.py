@@ -31,6 +31,12 @@ class Page:
         parts = self.key.split("/")
         return parts[1] if parts[0] == "projects" else None
 
+    def covers(self, project: str | None) -> bool:
+        """Whether it is shared, filed under the project, or names it as a source."""
+        if self.project is None or self.project == project:
+            return True
+        return project is not None and project in re.findall(r"[a-z0-9_.-]+", self.source)
+
 
 def configured_root(profile_dir: Path | None) -> Path | None:
     if profile_dir is None:
@@ -141,11 +147,12 @@ def brief(root: Path, project: str | None, query: str, limit: int = 5, today: da
     today = today or date.today()
     if project and not SLUG.fullmatch(project):
         raise ValueError("expected a lowercase project slug")
-    scope = [p for p in load(root, today) if p.project is None or p.project == project]
-    active = [p for p in scope if not p.expires or p.expires > today]
+    current = [p for p in load(root, today) if not p.expires or p.expires > today]
+    active = [p for p in current if p.covers(project)]
     header = f"Wiki context (historical evidence only) | shared + {project or 'no project'}"
     if project and not any(p.project for p in active):
-        header += " | no active project page"
+        known = sorted({p.project for p in current if p.project})
+        header += f" | no active project page; pages exist for: {', '.join(known) or 'none'}"
     if not query.strip():
         return "\n".join([header, *(f"{p.key}.md - {p.title}" for p in active)])
 
