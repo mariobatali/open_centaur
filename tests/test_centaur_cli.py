@@ -21,9 +21,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 class PortabilityTests(unittest.TestCase):
     def test_release_diagram_and_repair_routing_are_current(self):
+        manifest = json.loads((REPO_ROOT / "core" / "skills.json").read_text(encoding="utf-8"))
         figures = {
-            "control_plane_sync.svg": ("uv run centaur <cmd>", "sync-rules", "centaur wiki brief"),
-            "architecture.svg": ("gemini-4-neon (high)", "gpt-6.3-astra", "opus 5.6", "helium (high)", "harness-rsi"),
+            "control_plane_sync.svg": ("uv run centaur <cmd>", "sync-rules", "centaur status", "centaur brief", f"({len(manifest['skills'])} skills)"),
+            "architecture.svg": ("gemini-4-neon (high)", "gpt-6.3-astra", "opus 5.6", "helium (high)", "harness-rsi",
+                                 "centaur status", "centaur brief", "centaur wiki add"),
         }
         leak_tokens = ("C:\\Users", "C:/Users", "F:\\", "F:/", "Z:\\", "Z:/", "/Users/", "/home/")
         for filename, expected_substrings in figures.items():
