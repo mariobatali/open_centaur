@@ -595,7 +595,7 @@ def _unanswered(everything: list[Part]) -> bool:
     return last in ("owner", "did")
 
 
-_HANDS_OVER = re.compile(r"\w*chat_handoff |.*(?:ToolName=chat_handoff\b|__chat_handoff\()")
+_HANDS_OVER = re.compile(r"[\w-]*chat_handoff |.*(?:ToolName=chat_handoff\b|__chat_handoff\()")
 
 
 def _handed_over(everything: list[Part]) -> int | None:

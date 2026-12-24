@@ -444,7 +444,7 @@ class HandoffTests(Home):
         self.assertTrue(text.endswith("see the end of what was done."), text[-200:])
 
     def test_the_call_that_hands_a_chat_over_is_not_unfinished_work(self):
-        call = ("assistant", [{"type": "tool_use", "id": "h", "name": "mcp__x__chat_handoff", "input": {"to": "astra", "note": "we chose blue"}}])
+        call = ("assistant", [{"type": "tool_use", "id": "h", "name": "mcp__tern-orchestrator__chat_handoff", "input": {"to": "astra", "note": "we chose blue"}}])
         self.claude(extra=[("user", "continue this in gpt"), call])
         text = self.text()
         self.assertIn("continue this in gpt", text)
