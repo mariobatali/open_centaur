@@ -1,4 +1,4 @@
-<svg viewBox="0 0 840 540" width="840" height="540" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="You ask, a lead plans, builders work side by side, a different model judges, and you have the last look. Lead and builders share notes and a wiki. It runs in Tern, T3 Code and OMP.">
+<svg viewBox="0 0 840 564" width="840" height="564" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="You ask, a lead plans, builders work side by side, a different model judges, and you have the last look. Lead and builders share notes and a wiki. It runs in Tern, T3 Code and OMP.">
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-anchor: middle; }
     .name { font-size: 27px; font-weight: 700; fill: #f8fafc; }
@@ -12,7 +12,7 @@
     <marker id="to-cyan" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#22d3ee"/></marker>
   </defs>
 
-  <rect width="840" height="540" rx="18" fill="#0b1020"/>
+  <rect width="840" height="564" rx="18" fill="#0b1020"/>
 
   <!-- the way back to you -->
   <path class="line" stroke="#e2e8f0" d="M720,104 V58 Q720,42 704,42 H136 Q120,42 120,58 V96" marker-end="url(#to-white)"/>
@@ -61,13 +61,16 @@
   <!-- the apps it runs in -->
   <path class="line" stroke="#334155" d="M40,402 H244 M596,402 H800"/>
   <text x="420" y="408" class="way" fill="#94a3b8">same rules and skills in every app</text>
-  <rect x="40" y="428" width="240" height="84" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <rect x="40" y="428" width="240" height="108" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
   <text x="160" y="463" class="name" style="font-size:23px">Tern</text>
-  <text x="160" y="491" class="say">orchestrator MCP</text>
-  <rect x="300" y="428" width="240" height="84" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="160" y="491" class="say">agy, codex and claude</text>
+  <text x="160" y="515" class="say">call each other over MCP</text>
+  <rect x="300" y="428" width="240" height="108" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
   <text x="420" y="463" class="name" style="font-size:23px">T3 Code</text>
-  <text x="420" y="491" class="say">built-in delegates</text>
-  <rect x="560" y="428" width="240" height="84" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="420" y="491" class="say">agy, codex and claude</text>
+  <text x="420" y="515" class="say">call via delegate_task</text>
+  <rect x="560" y="428" width="240" height="108" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
   <text x="680" y="463" class="name" style="font-size:23px">OMP</text>
-  <text x="680" y="491" class="say">local models + MCP</text>
+  <text x="680" y="491" class="say">API key or local model</text>
+  <text x="680" y="515" class="say">calls all three over MCP</text>
 </svg>

@@ -9,15 +9,17 @@ It is pure Python (3.12+, stdlib only, run through `uv`), has no server or datab
 *Day-to-day use is in [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md). The detailed diagrams are in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).*
 
 ## How it's coordinated
-One lead agent plans and hands out the work, builders do it in separate git worktrees, and a different model judges the result. How the lead hands work out depends on the app:
+One lead agent plans and hands out the work, builders do it in separate git worktrees, and a different model judges the result. Any of the models can take any of those roles, as long as nobody judges their own work. How they are hooked up depends on the app:
 
-| App | Hands out work with | Models |
-|---|---|---|
-| **Tern** | An orchestrator MCP server: each delegate gets its own tab and returns its answer and diff | Gemini, GPT, Claude |
-| **T3 Code** | Its built-in `delegate_task` | Gemini, GPT, Claude |
-| **OMP** | Its own subagents, or the same MCP server | Local models (for example through `llama.cpp`) or cloud ones |
+| App | What runs | Signs in with | How one calls another |
+|---|---|---|---|
+| **Tern** | The normal `agy` (Gemini), `codex` (GPT) and `claude` command-line apps, each in its own tab | Your Google, ChatGPT and Claude subscriptions. Delegates never see API keys | The lead calls `delegate_spawn` on the `tern-orchestrator` MCP server. It opens another of the three in a new tab and brings back the answer and the diff |
+| **T3 Code** | The same three, as threads | The same subscriptions | The lead calls T3's built-in `delegate_task`, which starts a child thread on another of the three |
+| **OMP** | OMP's own agent, on whichever model you give it | An API key for a cloud model, or none for a local one (for example through `llama.cpp`) | The same MCP server as Tern, so a local model can lead while `agy`, `codex` and `claude` do the work on your subscriptions |
 
-The Tern MCP server is a separate project and isn't in this repo. In an app with no way to delegate, agents skip those rules and work alone.
+For example, in Tern, Gemini (`agy`) can lead, hand the build to GPT (`codex`) over MCP, then hand the diff to Claude to judge. Or Claude leads and calls `agy` and `codex` the same way.
+
+Delegates don't delegate further, so there is always one lead. The Tern MCP server is a separate project and isn't in this repo. In an app with no way to delegate, agents skip the delegation rules and work alone.
 
 What keeps them in step, whichever app they're in:
 - **Routing:** `centaur route` picks the model, effort and fallback for each kind of task, and skips providers that are low on quota if your profile names a quota command.
