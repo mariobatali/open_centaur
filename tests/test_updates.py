@@ -66,6 +66,13 @@ class UpdatesTest(unittest.TestCase):
         self.assertEqual(updates.phone_level(restarted), 0)
         self.assertIsNone(updates.phone_level("x client attached id=1 kind=Window\n"))
 
+    def test_the_phone_is_compared_with_the_installed_build_not_an_old_daemon(self):
+        updated = "protocol level differs id=6 version=98 daemon=89\nx client attached id=6 kind=Window\nx client attached id=7 kind=Tray\n"
+        phone = "protocol level differs id=8 version={} daemon=89\nx client attached id=8 kind=Remote\n"
+        self.assertEqual(updates.phone_level(updated + phone.format(98)), 0)
+        self.assertEqual(updates.phone_level(updated + phone.format(97)), -1)
+        self.assertEqual(updates.phone_level(updated + "x client attached id=9 kind=Remote\n"), -9)
+
     def test_look(self):
         with Fakes({"tern": "1.0.9", "claude": "2.1.3", "codex": "0.180.0"}, {"claude": "2.1.10", "codex": "0.180.0"}, log=LOG):
             apps = by_id(updates.look())

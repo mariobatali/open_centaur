@@ -109,18 +109,24 @@ def daemon_log() -> Path:
 def phone_level(log: str) -> int | None:
     """How the device that last connected compares with this Tern: below 0 is older. None: none did.
 
-    Tern doesn't say which version a device runs, only when its protocol level differs.
+    Tern doesn't say which version a device runs, only when its protocol level differs from the
+    session daemon's. On Windows an update leaves the old daemon running, so the phone is compared
+    with the last window or command here, which are the installed build.
     """
     differs: dict[str, int] = {}
-    last = None
+    last, here = None, 0
     for line in log.splitlines():
         if found := re.search(r"protocol level differs id=(\d+) version=(\d+) daemon=(\d+)", line):
             differs[found[1]] = int(found[2]) - int(found[3])
-        elif found := re.search(r"client attached id=(\d+) kind=Remote", line):
-            last = differs.get(found[1], 0)
+        elif found := re.search(r"client attached id=(\d+) kind=(\w+)", line):
+            if found[2] == "Remote":
+                last = differs.get(found[1], 0)
+            elif found[2] != "Tray":  # it runs on from before an update
+                here = differs.get(found[1], 0)
         elif "daemon started" in line:
             differs.clear()  # ids start again
-    return last
+            here = 0
+    return None if last is None else last - here
 
 
 def _tail(path: Path, size: int = 4_000_000) -> str:
