@@ -87,7 +87,7 @@ local function apply(ids: { string })
 	end
 	centaur(args, APPLY_MAX_S, function(out, why)
 		set("applying", nil)
-		set("said", os.date("%b %d, %H:%M") .. "\n" .. (out or "Not updated: " .. tostring(why)))
+		set("said", os.date("%b %d, %H:%M") .. "\n" .. (if out then (string.gsub(out, "\r", "")) else "Not updated: " .. tostring(why)))
 		check()
 	end)
 end
