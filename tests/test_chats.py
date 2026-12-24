@@ -302,6 +302,9 @@ class ReadingTests(Home):
         self.claude("z-13131313", extra=[("user", [{"type": "tool_result", "tool_use_id": "t1", "content": "the note: boss.rs"}])])
         for app, wrote, not_wrote in (("Codex", "cargo test", "paint it red"), ("Gemini", "level.md", "Three rooms"), ("OMP", "a.md", "hello")):
             self.assertEqual([chats.called_with(self.one(app), [text]) for text in (wrote, not_wrote)], [True, False], app)
+        note = {"type": "function_call", "name": "call", "arguments": json.dumps({"tool": "chat_handoff", "note": "우리는 파란색을 골랐다"})}
+        self.codex(key="0199-dddddddd", extra=[{"type": "response_item", "payload": note}])
+        self.assertTrue(chats.called_with(next(c for c in self.find().chats if c.id == "codex-dddddddd"), ["chat_handoff", "우리는 파란색을 골랐다"]))
         by_id = {c.id: c for c in self.find().chats}
         self.assertTrue(chats.called_with(by_id["claude-11111111"], ["Edit", "boss.rs"]))
         self.assertFalse(chats.called_with(by_id["claude-11111111"], ["chat_handoff", "boss.rs"]))
@@ -336,14 +339,15 @@ class HandoffTests(Home):
     def test_codex_says_which_files_and_whether_it_worked(self):
         def called(key, script, said):
             call = {"type": "custom_tool_call", "name": "exec", "call_id": key, "input": script}
-            return [{"type": "response_item", "timestamp": iso(self.at), "payload": p} for p in (call, {"type": "custom_tool_call_output", "call_id": key, "output": [{"type": "input_text", "text": said}]})]
+            return [{"type": "response_item", "timestamp": iso(self.at), "payload": p} for p in (call, {"type": "custom_tool_call_output", "call_id": key, "status": "failed" if said == "no" else None, "output": [{"type": "input_text", "text": said}]})]
         patch_of = 'await tools.apply_patch("*** Begin Patch\\n*** Update File: {}\\n@@\\n*** Add File: {}\\n+x\\n*** End Patch")'
         self.codex(extra=[
             *called("a", patch_of.format("menu.rs", "new.rs"), "Script completed\nWall time 1 second"), *called("b", patch_of.format("boss.rs", "b.rs"), "Script failed\nError: apply_patch verification failed"),
+            *called("e", patch_of.format("c.rs", "d.rs"), "Failed to apply patch"), *called("g", patch_of.format("g.rs", "h.rs"), "no"), *called("f", "echo '*** Update File: example.rs'", "Script completed"),
             *called("c", "cargo clippy", 'Script completed\n{"exit_code": 101}'), *called("d", "cargo build", 'Script completed\n{"exit_code": 0}'),
         ])
         text = self.text("Codex")
-        for part in ("- edited menu.rs\n- edited new.rs\n- tried to edit boss.rs (failed)\n- tried to edit b.rs (failed)\n", "- exec: cargo clippy (failed)\n- exec: cargo build\n"):
+        for part in ("- edited menu.rs\n- edited new.rs\n- tried to edit boss.rs (failed)\n- tried to edit b.rs (failed)\n- tried to edit c.rs (failed)\n- tried to edit d.rs (failed)\n- tried to edit g.rs (failed)\n- tried to edit h.rs (failed)\n", "- exec: cargo clippy (failed)\n- exec: cargo build\n"):
             self.assertIn(part, text)
 
     def test_git_is_only_read_inside_the_workspace(self):
@@ -395,6 +399,22 @@ class HandoffTests(Home):
                     for p in end:
                         self.assertIn(f"\n### {'Owner' if p.kind == 'owner' else 'Agent'}\n{p.text.split(':')[0]}:", text)
 
+    def test_a_summary_right_after_the_last_exchange_does_not_hide_it(self):
+        summary = ("user", "SUMMARY of it all", {"isCompactSummary": True})
+        long = "please " * 60 + "but STOP, do not publish"
+        paused = ("assistant", [{"type": "text", "text": "The release is paused."}])
+        step = ("assistant", [{"type": "tool_use", "id": "s", "name": "Bash", "input": {"command": "cargo test"}}])
+        for extra in ([("user", long), paused, summary], [("user", long), step, summary, step, paused], [("user", long), ("user", "and call me"), paused, summary, paused]):
+            self.claude(extra=extra)
+            for budget in (4000, chats.BUDGET):
+                text = self.text(budget=budget)
+                self.assertIn("### Owner\n" + long, text)
+                self.assertIn("### Agent\nThe release is paused.", text)
+                self.assertIn("SUMMARY of it all", text)
+                self.assertEqual(text.count("but STOP"), 1)
+        self.claude(extra=[("user", "early"), paused, summary, ("user", "go on"), paused])
+        self.assertIn("since the summary, latest last\n### Owner\ngo on", self.text())
+
     def test_of_the_words_before_a_summary_the_latest_stay(self):
         self.claude(extra=[*(("user", f"early {n} " + "e" * 300) for n in range(80)), ("user", "SUMMARY " + "s" * 60_000, {"isCompactSummary": True}), ("user", "go")])
         text = self.text()
@@ -445,7 +465,8 @@ class HandoffTests(Home):
 
     def test_a_private_key_goes_and_the_words_after_a_mention_stay(self):
         body = "\n".join(["MIIEvQIBADANBgkqhkiG9w0BAQEFAASC" * 2] * 4)
-        for key in (f"-----BEGIN RSA PRIVATE KEY-----\n{body}\n-----END RSA PRIVATE KEY-----", f"-----BEGIN PRIVATE KEY-----\n{body}"):
+        for key in (f"-----BEGIN RSA PRIVATE KEY-----\n{body}\n-----END RSA PRIVATE KEY-----", f"-----BEGIN PRIVATE KEY-----\n{body}",
+                    f"-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,00FF\n\n{body}\n-----END RSA PRIVATE KEY-----", f"-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\n\n{body}"):
             self.assertEqual(chats.clean(f"a {key}\nDo not publish"), "a [key removed]\nDo not publish")
         self.assertEqual(chats.clean("it starts with -----BEGIN PRIVATE KEY-----, so look.\nDo not publish"), "it starts with [key removed], so look.\nDo not publish")
 
@@ -478,6 +499,13 @@ class HandoffTests(Home):
         self.assertIn("# Before that: Paint it", text)
         self.assertIn("paint it red", text)
         self.assertLess(text.index("paint it red"), text.index("and slower"))
+
+    def test_a_predecessor_that_could_be_two_chats_is_left_out(self):
+        opening = {"type": "user", "cwd": str(self.work), "message": {"content": "Take over chat codex-cccccccc as the lead: read x"}}
+        self.codex()
+        self.codex(key="0200-cccccccc")
+        lines(self.home / ".claude" / "projects" / "p" / "aaaa-11111111.jsonl", opening)
+        self.assertNotIn("Before that", self.text())
 
     def test_two_chats_that_name_each_other_end(self):
         self.claude(extra=[], title="Loop")
@@ -526,6 +554,9 @@ class CommandTests(Home):
             self.assertIn("this chat", said.splitlines()[0])
             self.assertIn("# Taking over: Fix the boss", self.run_cli("chat", "last")[1])  # the latest other one
             listed = json.loads(self.run_cli("chats", "--json", "--find", "boss")[1])
+        self.claude("z-13131313", title="Asking", at=NOW - 2, extra=[("assistant", [{"type": "tool_use", "id": "l", "name": "Bash", "input": {"command": "centaur chat last"}}])])
+        self.assertIn("# Taking over: Mine", self.run_cli("chat", "last")[1])  # though this app doesn't say which chat it is
+        (self.home / ".claude" / "projects" / "p" / "z-13131313.jsonl").unlink()
         self.assertEqual([(c["id"], c["mine"]) for c in listed], [("claude-11111111", False)])
         self.assertEqual(json.loads(self.run_cli("chats", "--json", "--calling", "Edit", "not said")[1]), [])
         self.assertEqual(len(json.loads(self.run_cli("chats", "--json", "--calling", "Edit", "boss.rs")[1])), 2)
@@ -553,7 +584,9 @@ class CommandTests(Home):
         fsutil.create_dir_link(self.work / "link", self.base / "private")
         self.addCleanup(fsutil.unlink_non_recursive, self.work / "link")
         self.claude(folder=self.work / "link")
+        git(self.work, "commit", "-q", "--allow-empty", "-m", "start")
         self.assertEqual(self.run_cli("chats"), (0, "no chats found\n"))
+        self.assertEqual(self.run_cli("chats", str(self.work)), (0, "no chats found\n"))
 
     def test_a_repo_outside_the_workspace_is_refused(self):
         private = self.base / "private"

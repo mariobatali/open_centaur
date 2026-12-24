@@ -39,7 +39,8 @@ _SECRET = re.compile(
     r"sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|glpat-[\w-]{15,}|xox[abprs]-[\w-]{10,}|AKIA[0-9A-Z]{16}|tskey-[\w-]{10,}"
     r"|AIza[\w-]{30,}|GOCSPX-[\w-]{20,}|ya29\.[\w-]{20,}|(?:hf|npm)_[A-Za-z0-9]{20,}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}"
     # With its end, or the lines of a key that was cut off. Not the text after a mere mention of one.
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[^-]{0,8000}-----END [A-Z ]*PRIVATE KEY-----|(?:(?:\s|\\n)*[A-Za-z0-9+/=]{16,})*)"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?:[\s\\A-Za-z0-9+/=]|(?:Proc-Type|DEK-Info):[^\n]{0,80}){0,8000}-----END [A-Z ]*PRIVATE KEY-----"
+    r"|(?:(?:\s|\\n)*(?:[A-Za-z0-9+/=]{16,}|(?:Proc-Type|DEK-Info):[^\n\\]{0,80}))*)"
 )
 _TERMINAL = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")  # colours, cursor moves, titles
 _ID = re.compile(r"(?:claude|codex|gemini|omp|t3)-[0-9a-z]{8}")
@@ -190,9 +191,17 @@ def _calls(e: dict[str, Any]) -> list[Any]:
 def _strings(value: Any) -> Iterator[str]:
     if isinstance(value, str):
         yield value
+        if value.startswith("{"):  # Codex and agy save what a tool was given as JSON inside JSON
+            with contextlib.suppress(ValueError, RecursionError):
+                yield from _strings(json.loads(value))
     elif isinstance(value, (dict, list)):
         for inner in value.values() if isinstance(value, dict) else value:
             yield from _strings(inner)
+
+
+def latest_other(chats: list[Chat], mine: str) -> list[Chat]:
+    """The latest chat that isn't the one asking: by its id, or as it is the one asking for `last` right now."""
+    return [c for c in chats if c.key != mine and not (time.time() - c.at < 180 and called_with(c, ["centaur chat last"]))][:1]
 
 
 def own_key(env: dict[str, str] | None = None) -> str:
@@ -464,7 +473,7 @@ _CODEX_OWN = re.compile(r"\s*(?:# AGENTS\.md|<(?:environment_context|user_instru
 
 
 _PATCHED = re.compile(r"\*\*\* (?:Add|Update|Delete) File: (.+?)(?=\\n|\\r|[\r\n\"'`]|$)")
-_CODEX_FAILED = re.compile(r"^Script failed|(?:Exit code|exited with code|\"exit_code\")\W+[1-9]|verification failed", re.IGNORECASE | re.MULTILINE)
+_CODEX_FAILED = re.compile(r"^Script failed|(?:Exit code|exited with code|\"exit_code\")\W+[1-9]|verification failed|failed to apply", re.IGNORECASE | re.MULTILINE)
 
 
 def _codex_entry(e: dict[str, Any], out: list[Part], state: dict[str, Any]) -> None:
@@ -482,7 +491,7 @@ def _codex_entry(e: dict[str, Any], out: list[Part], state: dict[str, Any]) -> N
             out.append(Part("owner" if p["role"] == "user" else "agent", text, at, folder=folder))
     elif e.get("type") == "response_item" and str(p.get("type")).endswith("_call"):
         args = p.get("input") or p.get("arguments") or (p.get("action") or {}).get("command") or ""
-        patched = _PATCHED.findall(str(args))
+        patched = _PATCHED.findall(str(args)) if "apply_patch" in f"{p.get('name')} {args}" else []
         with contextlib.suppress(ValueError, TypeError):
             args = json.loads(args)
         state["calls"][str(p.get("call_id"))] = len(out), len(out) + (len(patched) or 1)
@@ -492,7 +501,7 @@ def _codex_entry(e: dict[str, Any], out: list[Part], state: dict[str, Any]) -> N
     elif e.get("type") == "response_item" and str(p.get("type")).endswith("_call_output"):
         said = p.get("output")
         said = said if isinstance(said, str) else _joined(said, "input_text") if isinstance(said, list) else json.dumps(said)
-        if _CODEX_FAILED.search(said[:600]) and (span := state["calls"].get(str(p.get("call_id")))):
+        if (p.get("status") == "failed" or _CODEX_FAILED.search(said[:600])) and (span := state["calls"].get(str(p.get("call_id")))):
             out[slice(*span)] = [replace(part, failed=True) for part in out[slice(*span)]]
 
 
@@ -650,7 +659,8 @@ def _source(everything: list[Part], chats: list[Chat], but: frozenset[str]) -> C
     found = _OPENED.match(everything[owners[0]].text)
     for p in everything[owners[0]: owners[1] if len(owners) > 1 else None]:
         found = found or (_READ.search(p.text) if p.kind == "did" and not p.failed and _SHELLS.search(p.tool) else None)
-    return next((c for c in chats if found and c.id == found[1] and c.id not in but), None)
+    named = [c for c in chats if found and c.id == found[1] and c.id not in but]
+    return named[0] if len(named) == 1 else None
 
 
 def handoff(
@@ -663,7 +673,12 @@ def handoff(
         raise ValueError(f"{chat.id} has no saved conversation")
     summaries = [i for i, p in enumerate(everything) if p.kind == "summary"]
     start = summaries[-1] + 1 if summaries else 0
-    since = _answers([p for p in everything[start:] if p.kind in ("owner", "agent")])
+    # The conversation is what came after the summary, and at least the owner's last message: a chat can be
+    # summed up in the middle of its work, or right after the answer.
+    began = min(start, max((i for i, p in enumerate(everything) if p.kind == "owner"), default=start))
+    while began and everything[began].kind == "owner" and everything[began - 1].kind == "owner":
+        began -= 1
+    since = _answers([p for p in everything[began:] if p.kind in ("owner", "agent")])
     stopped = not _seen and _unanswered(everything)
     title = [
         f"# {'Before that' if _seen else 'Taking over'}: {chat.title}",
@@ -700,7 +715,7 @@ def handoff(
                 before = handoff(source, chats, budget=share, now=now, _seen=_seen | {chat.id})
         add("before", "", [before])
     if summaries:
-        add("asked", "\nThe owner's messages before that, shortened:", _fit([f"- {_line(p.text, 200)}" for p in everything[:start] if p.kind == "owner"], left // 8, last=True))
+        add("asked", "\nThe owner's messages before that, shortened:", _fit([f"- {_line(p.text, 200)}" for p in everything[:began] if p.kind == "owner"], left // 8, last=True))
         others = sum(len(b) + 1 for i, b in enumerate(blocks) if i not in kept)
         if (room := max(left * 2 // 3, left - others) - 80) > 300:
             add("summary", "\n## Summary the app made when the chat got long", [_shown(_REMINDER.sub("", everything[summaries[-1]].text), room)])
@@ -716,7 +731,7 @@ def handoff(
     waiting = ["\nThis chat stopped before a finished answer: see the end of what was done."] if since and stopped else []
     return "\n".join([
         *title, *(text for name in ("files", "before", "summary", "asked", "did") for text in sections.get(name, ())),
-        "\n## The conversation" + (" since the summary" if summaries else "") + ", latest last", *more, *(blocks[i] for i in sorted(kept)), *waiting,
+        "\n## The conversation" + (" since the summary" if summaries and began == start else "") + ", latest last", *more, *(blocks[i] for i in sorted(kept)), *waiting,
     ])
 
 

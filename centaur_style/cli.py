@@ -179,7 +179,7 @@ def _chats(wanted: str | None, days: float) -> tuple[chats.Listed, Callable[[str
     repo = board.locate(wanted, facts, root, Path.cwd()) if wanted else None
     if repo and not in_workspace(str(repo.main)):
         raise ValueError(f"{repo.main} is outside the workspace ({root}), and only its chats are read")
-    inside = (lambda folder: repo.tree_of(folder) is not None) if repo else in_workspace
+    inside = (lambda folder: repo.tree_of(os.path.realpath(folder)) is not None) if repo else in_workspace
     return chats.find(inside, days=days, not_chats=agents.delegate_sessions((facts or {}).get("agents_command"), root)), in_workspace
 
 
@@ -270,9 +270,9 @@ def _dispatch(argv: list[str]) -> int:
             print("\n".join([chats.line(c, mine=mine) for c in listed[:30]] + found.unread) or "no chats found")
         return 0
     if args.command == "chat":
-        mine = chats.own_key() if args.which.lower() == "last" else ""
         listed, inside = _chats(None, 36500)  # all of them: it may have taken over from an old one
-        chat = chats.pick([c for c in listed.chats if not mine or c.key != mine], args.which)
+        last = args.which.lower() == "last"
+        chat = chats.pick(chats.latest_other(listed.chats, chats.own_key()) if last else listed.chats, args.which)
         print(chats.search(chat, args.find) if args.find else chats.handoff(chat, listed.chats, budget=max(4000, args.max), inside=inside))
         return 0
     if args.command == "clean":
