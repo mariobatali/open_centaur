@@ -168,9 +168,11 @@ def _default_branch(main: Path, trees: list[Tree]) -> str:
 def _look(tree: Tree) -> str | None:
     """Fill in a checkout's uncommitted files and when it last changed, or say why that can't be told."""
     try:
-        head = Path(_git(tree.folder, "rev-parse", "--path-format=absolute", "--git-path", "logs/HEAD").strip())
+        # Its repo listed it, so it is as trusted as that. In a sandbox git only trusts the folder it starts in.
+        trust = ("-c", f"safe.directory={tree.folder}")
+        head = Path(_git(tree.folder, *trust, "rev-parse", "--path-format=absolute", "--git-path", "logs/HEAD").strip())
         tree.since = _since(head)
-        out = _git(tree.folder, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=normal")
+        out = _git(tree.folder, *trust, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=normal")
     except (OSError, ValueError) as exc:
         return f"uncommitted files in {tree.folder} ({one_line(exc, 80)})"
     names = [entry[3:] for entry in out.split("\0") if entry]

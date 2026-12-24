@@ -306,6 +306,17 @@ class BoardTests(Space):
         self.assertEqual((got.active.tree.loose, [b.name for b in got.open]), (1, ["round"]))
         self.assertRegex(board.text(got, self.now), r"Missing: uncommitted files in .*round \(")
 
+    def test_in_a_sandbox_that_only_trusts_the_repo_its_worktrees_are_read_too(self):
+        tree = self.branch("round", "work")
+        (tree / "new.txt").write_text("x", encoding="utf-8")
+        trust = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": self.game.as_posix()}
+        with patch.dict(os.environ, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}):
+            with self.assertRaisesRegex(ValueError, "dubious"):
+                self.read()
+            with patch.dict(os.environ, trust):
+                got, _ = self.read()
+        self.assertEqual((got.unread, got.open[0].tree.loose), ([], 1))
+
     def test_reading_never_writes_to_the_repo(self):
         (self.game / "a.txt").write_text("changed", encoding="utf-8")
         index = self.game / ".git" / "index"
@@ -451,6 +462,11 @@ class AgentTests(Space):
         self.assertEqual(found.unread, ["Tern couldn't be read (3 of its entries)"])
         _, found = self.read(command=self.probe(data), cwd=self.root, skip=["tern"])
         self.assertEqual((found.agents, found.notes, found.unread), ([], [], []))
+
+    def test_a_probe_may_be_a_path_in_the_workspace(self):
+        python = Path(sys.executable)
+        command = ["/".join(python.parts[-2:]), *self.probe({"agents": [], "notes": []})[1:]]
+        self.assertEqual(self.read(command=command, cwd=python.parents[1])[1].unread, [])
 
     def test_who_finished_before_the_checkout_switched_wasnt_on_this_branch(self):
         tree = self.branch("feature", "work")

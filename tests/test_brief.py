@@ -102,6 +102,8 @@ class GoneTests(Notes):
 
     def test_without_a_checkout_nothing_is_claimed(self):
         self.assertEqual(wiki.Checkouts([self.base / "nope"]).gone("`old.rs`"), [])
+        with patch.dict(os.environ, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}):  # as in a sandbox
+            self.assertEqual(wiki.Checkouts([self.repo]).gone("`old.rs`"), [])
 
     def test_the_brief_says_so_next_to_the_note(self):
         self.page("projects/game", "Boss sounds", "The dragon roar clips when the reverb buffer overflows, see `src/roar.rs` and `board.rs`.")
@@ -425,6 +427,12 @@ class AddTests(Notes):
         shutil.rmtree(self.base / ".git", onexc=lambda f, p, e: (os.chmod(p, 0o700), f(p)))
         git(self.base, "init", "-q")
         self.refused("no commit yet", "Deploys need the VPN.")
+
+    def test_a_repo_git_may_not_open_is_not_taken_for_no_repo(self):
+        before = self.body()
+        with patch.dict(os.environ, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}), self.assertRaisesRegex(ValueError, "wiki: fatal: .*dubious ownership"):
+            self.add("Exports need sound off.")
+        self.assertEqual(self.body(), before)
 
     def test_a_folder_its_repo_ignores_is_not_in_git(self):
         (self.base / ".gitignore").write_text("other/\n", encoding="utf-8")

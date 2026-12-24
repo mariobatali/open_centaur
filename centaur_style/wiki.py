@@ -265,7 +265,9 @@ class Checkouts:
         if not self.folders:
             return []
         names = [n for n in dict.fromkeys(_CODE.findall(entry)) if any(p.fullmatch(n) for p in (_FILE, _BRANCH, _COMMIT))]
-        return [n for n in names if not n.startswith(("/", "~")) and not self.has(n)]
+        missing = [n for n in names if not n.startswith(("/", "~")) and not self.has(n)]
+        # In a sandbox git may refuse a repo, and then nothing in it can be found.
+        return missing if missing and all(self._git(folder, "rev-parse")[0] == 0 for folder in self.folders) else []
 
 
 def _raw_git(root: Path, *args: str, send: bytes | None = None, index: Path | None = None) -> bytes:
@@ -274,7 +276,9 @@ def _raw_git(root: Path, *args: str, send: bytes | None = None, index: Path | No
         env={**os.environ, "GIT_INDEX_FILE": str(index)} if index else None,
     )
     if done.returncode:
-        raise ValueError(f"git {args[0]} failed in the wiki: {done.stderr.decode('utf-8', 'replace').strip()[-300:]}")
+        said = done.stderr.decode("utf-8", "replace").strip()
+        why = next((line for line in said.splitlines() if line.startswith(("fatal:", "error:"))), said)
+        raise ValueError(f"git {args[0]} failed in the wiki: {why[:300]}")
     return done.stdout
 
 
@@ -284,10 +288,10 @@ def _wiki_git(root: Path, *args: str, **more) -> str:
 
 def _git_dir(root: Path) -> Path | None:
     """Where the repo that tracks this wiki keeps its records. None: no repo does."""
-    try:
-        found = Path(_wiki_git(root, "rev-parse", "--absolute-git-dir"))
-    except ValueError:
+    top = root.absolute()
+    if not any((folder / ".git").exists() for folder in (top, *top.parents)):
         return None
+    found = Path(_wiki_git(root, "rev-parse", "--absolute-git-dir"))  # fails when git may not open it, as in a sandbox
     ignored = subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "INDEX.md"], capture_output=True)
     return None if ignored.returncode == 0 else found
 

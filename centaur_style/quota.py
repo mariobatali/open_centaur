@@ -43,12 +43,13 @@ def run_probe(command: list[str], cwd: Path, timeout: float) -> str | None:
     """The probe's stdout, or None if it fails. The timeout covers everything the probe started.
 
     Output goes to a file, not a pipe: a grandchild that inherits a pipe can hold it open long
-    after the probe itself is gone.
+    after the probe itself is gone. A program may be given by its path from `cwd`.
     """
     group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    program = cwd / command[0]
     with tempfile.TemporaryFile() as out:
         probe = subprocess.Popen(
-            command, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL, **group
+            [str(program) if program.is_file() else command[0], *command[1:]], cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL, **group
         )
         try:
             code = probe.wait(timeout=timeout)
