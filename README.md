@@ -1,6 +1,6 @@
-# `centaur_style`: one rulebook for Gemini, Codex, and Claude agents
+# Open Centaur: one rulebook for Gemini, Codex, and Claude agents
 
-**Centaur Style** is a small control plane for people who run several coding agents side by side. It keeps one set of global rules and skills in git and installs them into each agent's home folder, so Gemini (Antigravity), GPT (Codex), Claude, and OMP (`oh-my-pi`) all work from the same playbook. It runs under **Tern**, **T3 Code** on Windows, and **OMP** on headless Linux.
+**Open Centaur** is a small control plane for people who run several coding agents side by side. It keeps one set of global rules and skills in git and installs them into each agent's home folder, so Gemini (Antigravity), GPT (Codex), Claude, and OMP (`oh-my-pi`) all work from the same playbook. It runs under **Tern**, **T3 Code** on Windows, and **OMP** on headless Linux.
 
 It is pure Python (3.12+, stdlib only, run through `uv`), has no server or database, and every check mode is read-only.
 
@@ -38,8 +38,8 @@ Run `uv run centaur check` first to see what would change. It writes nothing.
 1. Install **Git**, **uv**, and **T3 Code**. For the optional `sys1` gate, also install **Ollama** with `gemma4:12b`.
 2. Clone the repo into your workspace and run:
    ```powershell
-   git clone https://github.com/mariobatali/centaur_style.git
-   cd centaur_style
+   git clone https://github.com/mariobatali/open_centaur.git
+   cd open_centaur
    uv sync
    uv run centaur check
    uv run centaur bootstrap --profile example-windows
@@ -49,8 +49,8 @@ Run `uv run centaur check` first to see what would change. It writes nothing.
 1. Install **Git** and **uv**. Optional: **omp** for agent use, **Ollama** with `gemma4:12b` for `sys1`.
 2. Clone and run:
    ```bash
-   git clone https://github.com/mariobatali/centaur_style.git
-   cd centaur_style
+   git clone https://github.com/mariobatali/open_centaur.git
+   cd open_centaur
    uv sync
    uv run centaur bootstrap --profile linux-server
    ```
@@ -104,7 +104,7 @@ uv run centaur check
 The tests also block personal home-directory paths from shipping in the rules, overlays, and figures, and keep `core/FLOW.md` under 10 KB.
 
 ## Changelog
-- **1.8.0**: One picture across apps. `centaur status` shows open branches, who is on each in Tern, T3 Code and OMP, loose files and the round's notes. `centaur brief` adds recent `NOTES` from every app and the wiki's notes on a topic. `centaur wiki add` saves a sourced lesson, and lint names files, branches and commits that no longer exist. Profiles can set `agents_command` and `closed_worktrees`.
+- **1.8.0**: The repo is now `open_centaur`; old links and clones still work, and the Python package, the `centaur` command and the installed "Centaur Style" rules keep their names. One picture across apps. `centaur status` shows open branches, who is on each in Tern, T3 Code and OMP, loose files and the round's notes. `centaur brief` adds recent `NOTES` from every app and the wiki's notes on a topic. `centaur wiki add` saves a sourced lesson, and lint names files, branches and commits that no longer exist. Profiles can set `agents_command` and `closed_worktrees`.
 - **1.7.0**: Shorter rules: what a delegate needs comes first, the rest is marked for leads. Delegates end with `NOTES:` lines that leads pass on, except to judges and isolated explorers. `ams-judge` reads the diff first and runs the tests once. `centaur wiki` finds a page from every repo named in its source. `routing.py` split into `routes.py`, `routing.py` and `route_text.py` with identical output.
 - **1.6.0**: `centaur playtest new|check` and the `playtest-round` skill.
 - **1.5.0**: One source for changing facts. `centaur route` checks live quota through a probe your profile names, needs more headroom for long jobs, and `--slices N` puts parallel builders on different providers. Profiles can add `machine.json` (repos, active branches, push policy, generated blocks) and `overlay.<tool>.md`. OMP extensions get the panel as `~/.omp/agent/centaur-panel.json`. Shared rules are shorter, and delegates are told not to delegate.

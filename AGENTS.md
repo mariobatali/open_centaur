@@ -1,4 +1,4 @@
-# `centaur_style`: control plane
+# Open Centaur: control plane
 
 This repo is the single source of truth for the **Centaur Style** setup across **Tern**, **Windows T3 Code** (`example-windows` or a private profile) and **Linux OMP (`oh-my-pi`)** (`linux-server`).
 
