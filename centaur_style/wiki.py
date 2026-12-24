@@ -35,7 +35,8 @@ class Page:
         """Whether it is shared, filed under the project, or names it as a source."""
         if self.project is None or self.project == project:
             return True
-        return project is not None and project in re.findall(r"[a-z0-9_.-]+", self.source)
+        names = re.findall(r"[a-z0-9_.-]+", self.source)
+        return project in {name.strip(".").removesuffix(".git") for name in names}
 
 
 def configured_root(profile_dir: Path | None) -> Path | None:

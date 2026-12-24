@@ -24,12 +24,12 @@ Do **not** use for straightforward single-file tasks or clear implementation sli
 
 ## Step 1: Check live providers & choose the explorer panel
 Call `orchestrator_capabilities` once per thread if available (Tern & T3 Code), and resolve model IDs and required options/efforts from the **Models table in `core/FLOW.md`** (never hardcode stale model IDs here):
-- **Standard ($20 partner active):** 2-family panel — the lead + one isolated explorer from another family.
-- **Bonus 3-family panel** *(when two partner families are live alongside the Anchor)*: the lead + one explorer from each of the other two families.
+- **Standard:** the two isolated explorers of the `debate` row (`centaur route debate`), from two families; its synthesizer merges them. A lead that is one of the two writes its own position first and spawns only the other.
+- **Bonus 3-family panel** *(when two partner families are live alongside the Anchor)*: a third isolated explorer from the remaining family.
 - Never exceed 3 delegates without asking the owner first.
 
 ## Step 2: Issue strictly isolated briefs (anti-groupthink & context-lean)
-Start partner delegates in parallel (`delegate_spawn` with `notes="blind"` + `delegate_wait(wait_for="all")` in Tern; `delegate_task` with `mode: "async"` in T3 Code). Every brief MUST:
+Start partner delegates in parallel (`delegate_spawn` with `notes="blind"` in Tern, then wait for all of them as its `lane_rules` say; `delegate_task` with `mode: "async"` in T3 Code). Every brief MUST:
 1. State the exact problem, constraints, relevant file paths, and owner taste rules.
 2. **Omit the lead's preferred hypothesis and every other explorer's draft or `NOTES`** — zero anchoring, zero peer reading.
 3. Require each explorer to:
@@ -38,7 +38,7 @@ Start partner delegates in parallel (`delegate_spawn` with `notes="blind"` + `de
    - name one decisive test or counterfactual that would separate the competing approaches,
    - **keep its reply concise (≤ 40 lines)** so it never bloats a Neon lead's context window.
 
-If the lead also drafts a position, write a crisp ≤ 10-line summary **before** reading the delegates' replies so the lead doesn't retroactively conform. To preserve Neon quota, default to a 2-family panel (Lead + 1 isolated Partner explorer) rather than spawning multiple redundant explorers.
+If the lead also drafts a position, write a crisp ≤ 10-line summary **before** reading the delegates' replies so the lead doesn't retroactively conform. To preserve Neon quota, stay at two explorers unless the owner wants the bonus panel.
 
 ## Step 3: Synthesize while preserving tensions
 Once all independent passes return:

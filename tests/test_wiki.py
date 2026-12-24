@@ -42,8 +42,8 @@ class WikiTests(unittest.TestCase):
 
     def test_a_page_is_found_from_every_repo_it_names_as_a_source(self):
         page = self.root / "projects/blue.md"
-        page.write_text(page.read_text(encoding="utf-8").replace("abc123", "blue/tool, red_widget 1a2b3c"), encoding="utf-8")
-        for project in ("red_widget", "tool"):
+        page.write_text(page.read_text(encoding="utf-8").replace("abc123", "blue/tool, https://host/me/green.git, red_widget."), encoding="utf-8")
+        for project in ("red_widget", "tool", "green"):
             with self.subTest(project=project):
                 found = wiki.brief(self.root, project, "secret")
                 self.assertIn("projects/blue.md", found)

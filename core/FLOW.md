@@ -8,6 +8,7 @@ For Gemini (`agy`/`antigravity`), GPT (`codex`) and Claude (`claude`/`claudeAgen
 - Creative lead: short, lowercase prompts; `"continue"`/`"go ahead"` approves. Don't ask about typos: act, then show the result.
 - Visual/audio work is judged by looking and listening; `"tests pass"` is not done.
 - After any change, say what is live vs needs reload/new chat/restart and the shortest steps to try it (app/device/tab). Flag risks to running sessions before suggesting a restart.
+- 5+ playtest or feedback notes at once: use `playtest-round`. A note is done only when `centaur playtest check` passes.
 - End user-visible changes with one copy-paste verification command and the specific difference to look, listen or feel for.
 
 ## Safety and hygiene
@@ -51,7 +52,7 @@ T3 Code (`centaur route <task> --runtime t3`): **`neon`**=`antigravity/gemini-4-
 - **Judging:** a fresh judge reads the raw diff, reruns decisive checks and tests ≥1 counterfactual (flipped condition/boundary). Never self-review; use every eligible cross-family judge (`≠ author`) before a fresh isolated same-model one. `access="read"` cannot run test suites: for `judge_test`, commit first and use `access="write", worktree=true`, or pass raw host test output.
 
 ### Lanes
-- **Tern:** `tern-orchestrator` MCP, `tern/` worktrees. Follow the `lane_rules` from `orchestrator_capabilities`, phone mode included.
+- **Tern:** `tern-orchestrator` MCP, `tern/` worktrees. Follow the `lane_rules` from `orchestrator_capabilities`, phone mode included. If there are none: short labels, `compact=true` while the owner is on a phone, one outcome with blockers first, failed tabs left open.
 - **T3 Code:** `delegate_task` with `target`, `isolation` and `role` from `centaur route <task> --runtime t3 --json`; keep `runtimeMode` inherited. `t3_thread_*`, `t3/` worktrees.
 
 ### Modes and topology
@@ -80,7 +81,6 @@ Print it after `orchestrator_capabilities` (leaving out exhausted/unavailable pr
 
 ### Rounds and context
 - Commit approved rounds as `round N: <what changed>` (`t3/` or `tern/` worktrees). Push at milestones or when asked.
-- 5+ playtest or feedback notes at once: use `playtest-round`. A note is done only when `centaur playtest check` passes.
 - Catch up via `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern), `git log` and the private wiki. No `AGENT_HANDOFF` docs unless asked.
 - Suggest a fresh thread (5–10 line summary + commit hash) at ~15–20 Neon turns (~30 partner) or at milestones.
 - Durable rules and decisions go in git (+ private wiki) and `harness-rsi` ledgers; the optional OMP `sharpshooter` index is evidence only (git/checkout wins).
