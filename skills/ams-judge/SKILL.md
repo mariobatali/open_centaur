@@ -23,6 +23,8 @@ counterfactual cuts undetected wrong edits in half (52.5% → 27.5%).
 ## Step 1: Pick the independent judge (cross-family & Neon-quota-safe)
 Call `orchestrator_capabilities` once per thread when available (Tern & T3 Code). Select a fresh independent judge using the strict model table, quota rules, and provider fallback in `core/FLOW.md`. For Codex review of Gemini diffs, use `gpt-6.3-astra` with `reasoningEffort: "high"` (or `effort: "high"` in Tern); for Claude review, use `opus` with `effort: "medium"` (routine/test-running) or `"high"` (critical); for Gemini review of GPT/Claude diffs, use `gemini-helium` with `high`.
 
+**Read first, run second.** Start with a `judge_static` review of the diff: it takes minutes. Fix what it finds, then spend one `judge_test` on the fixed version. In a trial on 2026-12-23 (8 bugs hidden in a 200-line change), `astra`, `opus` and `helium` at `high` each found all 8 by reading, in about 80 seconds, plus real bugs nobody had planted. A game or a UI still needs the run: reading can't see how it plays.
+
 > **Tern `access="read"` caveat:** In Tern, `access="read"` is for static/diff inspection only across every provider (`agy` plan mode aborts on non-git commands, Claude `dontAsk` denies test/shell runs, and Codex `read-only` blocks temp-file writes). For a test-verifying `ams-judge`, either commit the work and spawn Codex or Claude with `access="write", worktree=true`, or run the decisive checks on the host and supply the raw captured output inline in the prompt (or saved inside the delegate's `cwd`) to the read-only judge.
 
 ## Step 2: Brief the judge without anchoring
