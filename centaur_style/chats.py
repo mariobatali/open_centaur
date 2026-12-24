@@ -444,10 +444,12 @@ def _files(said: list[Part], began: float) -> list[str]:
                 continue
             seen.add(same_folder(top))
             loose = [entry for entry in _git(top, "status", "--short").splitlines() if entry]
-            commits = _git(top, "log", "--no-merges", "-n", "10" if not lines else "4", f"--since=@{int(began)}", "--format=%h %s").splitlines()
             branch = _git(top, "branch", "--show-current").strip() or "no branch"
         except (OSError, ValueError):
             continue
+        commits = []
+        with contextlib.suppress(OSError, ValueError):  # a repo without any
+            commits = _git(top, "log", "--no-merges", "-n", "10" if not lines else "4", f"--since=@{int(began)}", "--format=%h %s").splitlines()
         lines.append(f"- {top}, on {branch}: " + (f"{len(loose)} uncommitted" if loose else "nothing uncommitted"))
         lines += [f"    {one_line(entry, 160)}" for entry in loose[:15]] + ([f"    and {len(loose) - 15} more"] if len(loose) > 15 else [])
         lines += [f"    commit {one_line(commit, 160)}" for commit in commits]

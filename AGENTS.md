@@ -12,6 +12,7 @@ This repo is the single source of truth for the **Centaur Style** setup across *
   - `routing.py` + `quota.py`: resolve a task to a dispatch, skipping providers whose live quota is too low (`[quota]` and per-task `session_max`), and placing `--slices` on different providers. A broken probe never blocks a route.
   - `board.py` + `agents.py`: `centaur status`, worked out on each call from git, the round's checklist, and what T3, OMP and an `agents_command` probe (Tern) already save. Never writes, takes no git locks, and an app that can't be read costs one line.
   - `brief.py`: `centaur brief`, the board plus other agents' recent `NOTES` and the wiki's notes on a topic. `--delegate` prints only the lines for a delegate's brief.
+  - `chats.py`: `centaur chats` and `centaur chat`, every app's saved chats read from its own files, and the handoff made from one. Only the workspace's chats, never thinking or tool output. A new app needs a lister and a reader.
   - `machine.py`: the profile's optional `machine.json` (repos, active branches, push policy, `quota_command`, `agents_command`) and the `GENERATED` blocks rendered from it.
   - `skills.py`: links 5 local + 3 upstream git skills from `core/skills.json` into every provider's skills folder.
   - `theme.py`: copies a profile's `theme/` into `~/.t3/userdata/themes`.

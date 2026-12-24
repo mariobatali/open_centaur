@@ -26,6 +26,7 @@ What keeps them in step, whichever app they're in:
 - **Live board:** `centaur status` shows who is on which branch. T3 Code and OMP are read directly, Tern through a command your profile names.
 - **Notes:** every delegate ends its answer with up to five `fact:`, `fail:` or `done:` lines under `NOTES:`. Nobody files them. They are read back from the chats each app already saves, and those from the last 12 hours go to the next lead and builders. Judges get none, so they stay independent.
 - **Wiki:** when a lesson is worth keeping, the lead runs `centaur wiki add`, which commits it with its source to your own private Markdown wiki. Later briefs on that topic include it.
+- **Handoff:** any lead can take over another's chat, across models and apps, even one that ran out of quota. `centaur chats` lists them, and `centaur chat <id>` prints what the next lead needs: the files as they are now, the app's last summary, what you said, the latest answers and what was done.
 - **Local model gate:** `centaur sys1` asks a model on your machine for a quick yes or no on a screenshot before a paid one looks.
 
 ## What you get
@@ -41,6 +42,7 @@ What keeps them in step, whichever app they're in:
 - **`centaur playtest`**: checks that list against git, the clips and the tests. It catches dropped notes and "done" without a commit or a fresh clip; whether the clip shows the right thing is still for eyes and ears.
 - **`centaur status`**: a live board for a repo or all of them. Open branches, which agent is on each in Tern, T3 Code or OMP, uncommitted files (a new folder counts as one) and what is left of the playtest round. Worked out from git and the apps' own records each time, so nobody keeps it up to date.
 - **`centaur brief`**: the same board plus what agents noted in the last 12 hours and your wiki's notes on a topic. `--delegate` prints just the lines for a delegate's brief: recent notes on the repo, and the wiki's only when they clearly fit the task.
+- **`centaur chats`** and **`centaur chat`**: list the chats Claude Code, Codex, Antigravity, OMP and T3 Code saved in your workspace, and turn one into a handoff, or search it with `--find`. They only read. Chats outside the workspace, delegates' chats, thinking and tool output are left out, and anything shaped like a key is removed.
 - **`centaur wiki`**: optional lookup, lint and note-adding for a private Markdown wiki.
 - **`centaur sys1`**: optional local yes/no gate on a screenshot, using Ollama `gemma4:12b`, that abstains when unsure.
 
@@ -103,6 +105,8 @@ uv run centaur sync-rules             # install core/FLOW.md + profile overlay f
 uv run centaur sync-skills [--update] # link the skills (symlinks on POSIX, junctions on Windows)
 uv run centaur status demo            # one repo; without a name: the one you are in, or outside any, all in machine.json
 uv run centaur brief "build cache"    # inside a repo: catch up before you start
+uv run centaur chats demo             # your chats on a repo, in any app
+uv run centaur chat "build cache"     # take one over: by id, words from its title, or `last`
 uv run centaur wiki add "Key the cache by toolchain." --source "demo 12ab345"
 uv run centaur wiki brief --project demo "build cache"
 uv run centaur wiki lint
@@ -128,6 +132,7 @@ uv run centaur check
 The tests also block personal home-directory paths from shipping in the rules, overlays, and figures, and keep `core/FLOW.md` under 10 KB.
 
 ## Changelog
+- **1.9.0**: `centaur chats` and `centaur chat`: a lead in any app can take over a chat from any other. `agents_command` may name delegates' `sessions`, which are left out.
 - **1.8.0**: The repo is now `open_centaur`; old links and clones still work, and the Python package, the `centaur` command and the installed "Centaur Style" rules keep their names. One picture across apps. `centaur status` shows open branches, who is on each in Tern, T3 Code and OMP, loose files and the round's notes. `centaur brief` adds recent `NOTES` from every app and the wiki's notes on a topic. `centaur wiki add` saves a sourced lesson, and lint names files, branches and commits that no longer exist. Profiles can set `agents_command` and `closed_worktrees`.
 - **1.7.0**: Shorter rules: what a delegate needs comes first, the rest is marked for leads. Delegates end with `NOTES:` lines that leads pass on, except to judges and isolated explorers. `ams-judge` reads the diff first and runs the tests once. `centaur wiki` finds a page from every repo named in its source. `routing.py` split into `routes.py`, `routing.py` and `route_text.py` with identical output.
 - **1.6.0**: `centaur playtest new|check` and the `playtest-round` skill.

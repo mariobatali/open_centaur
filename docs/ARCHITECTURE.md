@@ -31,6 +31,7 @@
 | **3 · Independent Judge** | Fresh cross-family judge (`helium (high)` on GPT/Claude; `gpt-6.3-astra` / `opus` (`high`) on Gemini) | Audits raw diffs, reruns decisive checks, and tests >=1 counterfactual before merge. | [`skills/ams-judge/SKILL.md`](../skills/ams-judge/SKILL.md) |
 | **4 · Visual & Local Gate** | `centaur sys1` (`Ollama gemma4:12b`) → `gpt-6.3-astra` / `opus` (`med`/`high`) + `extract-taste` | Local `$0` single-token logprob pre-filter (abstains on weak logprobs) + A/B visual critique. | [`sys1.py`](../centaur_style/sys1.py) |
 | **Live picture** | `centaur status` · `centaur brief` · `centaur wiki add` | Who is on which branch in any app, notes that fit the next task (never for judges or isolated explorers), and lessons saved with their source. Computed on each call. | [`board.py`](../centaur_style/board.py), [`brief.py`](../centaur_style/brief.py), [`wiki.py`](../centaur_style/wiki.py) |
+| **Handoff** | `centaur chats` · `centaur chat <id>` | A lead takes over a chat from any app or model: files now, the last summary, the owner's words, latest answers, work done. | [`chats.py`](../centaur_style/chats.py) |
 | **5 · Recursive Hillclimb** | `harness-rsi` + Git-tracked hillclimb ledger | Freezes baselines, tests `INV`/`DOM` proposals blind (`KEEP_BASE` valid), promotes proven `KEEP` wins. | [`skills/harness-rsi/SKILL.md`](../skills/harness-rsi/SKILL.md) |
 
 ## Project Memory

@@ -83,6 +83,7 @@ Print it after `orchestrator_capabilities` (leaving out exhausted/unavailable pr
 - Commit approved rounds as `round N: <what changed>` (`t3/` or `tern/` worktrees). Push at milestones or when asked.
 - **Catch up** once before substantial work with `centaur brief "<keywords>"`: open branches, who is on each in any app, loose files, what agents just noted, and the wiki. If another agent is at work on your branch, ask the owner first. When asked what's going on or left, run `centaur status [repo]`. Details: `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern), `git log`. No `AGENT_HANDOFF` docs unless asked.
 - **Save a repeatable lesson** with `centaur wiki add "<lesson>" --source "<commit or test>"`. Skip routine chatter; hard rules go in the repo's `AGENTS.md`.
-- Suggest a fresh thread (5–10 line summary + commit hash) at ~15–20 Neon turns (~30 partner) or at milestones.
+- **Take over a chat** from any app or model ("pick up X"): find it with `centaur chats`, read all of `centaur chat <id>`, carry on. To pass yours on: `chat_handoff` in Tern, elsewhere give the owner its id.
+- Suggest a fresh thread that takes this one over at ~15–20 Neon turns (~30 partner) or at milestones.
 - Code, `routes.toml` and git are the truth; wiki, notes and the optional OMP `sharpshooter` index are evidence to check. `harness-rsi` keeps its own ledgers.
 - Global skills: `ams-debate`, `ams-judge`, `harness-rsi`, `playtest-round`, `workspace-health`, `socratic-tutor`, `avoid-ai-writing`, `extract-taste`.
