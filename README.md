@@ -4,7 +4,7 @@
 
 It is pure Python (3.12+, stdlib only, run through `uv`), has no server or database, and every check mode is read-only.
 
-![You say what you want. A lead in OMP, Tern or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for OMP and Tern, t3-code for T3 Code. Builders work side by side, a different model judges, and you have the last look. Every answer ends in notes, which Centaur passes to the next lead and builders along with the same rules, board and wiki.](docs/overview.svg)
+![You say what you want. A lead in OMP, Tern or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for OMP and Tern, t3-code for T3 Code. Any lead can take over another lead's chat, in any app. Builders work side by side, a different model judges, and you have the last look. Every answer ends in notes, which Centaur passes to the next lead and builders along with the same rules, board and wiki.](docs/overview.svg)
 
 *Day-to-day use is in [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md). The detailed diagrams are in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).*
 
@@ -13,7 +13,7 @@ One lead agent plans and hands out the work, builders do it in separate git work
 
 | App | What runs | Signs in with | How one calls another |
 |---|---|---|---|
-| **Tern** | The normal `agy` (Gemini), `codex` (GPT) and `claude` command-line apps, each in its own tab | Your Google, ChatGPT and Claude subscriptions. Delegates never see API keys | The lead calls `delegate_spawn` on the `tern-orchestrator` MCP server. It checks quota, adds earlier notes to the brief, opens another of the three in a new tab, and brings back the answer and the diff |
+| **Tern** | The normal `agy` (Gemini), `codex` (GPT) and `claude` command-line apps, leads in tabs and helpers as cards | Your Google, ChatGPT and Claude subscriptions. Delegates never see API keys | The lead calls `delegate_spawn` on the `tern-orchestrator` MCP server. It checks quota, adds earlier notes to the brief, opens another of the three as a card beside your tabs, and brings back the answer and the diff |
 | **T3 Code** | The same three, as threads | The same subscriptions | The lead calls `delegate_task` on `t3-code`, the MCP server built into T3. It starts a child thread on another of the three. Quota and notes come from `centaur route` and `centaur brief` |
 | **OMP** | OMP's own agent, on whichever model you give it | An API key for a cloud model, or none for a local one (for example through `llama.cpp`) | The same `tern-orchestrator` server as Tern, so a local model can lead while `agy`, `codex` and `claude` do the work on your subscriptions |
 
@@ -47,7 +47,7 @@ What keeps them in step, whichever app they're in:
 - **`centaur sys1`**: optional local yes/no gate on a screenshot, using Ollama `gemma4:12b`, that abstains when unsure.
 
 ## Tern plugins
-[`tern-plugins/`](./tern-plugins) has four pages for Tern on the desktop and phone: **Sessions** (every running agent, who needs you, and resuming a chat when its limit resets), **Usage Limits** (how much of each subscription is used) **Usage History** (cost and tokens over weeks and months) and **Updates** (keeps the agent apps current and gives your phone Tern's newest Android build). They are optional, `bootstrap` doesn't touch them, and each is linked with one `tern plugin link`.
+[`tern-plugins/`](./tern-plugins) has four pages for Tern on the desktop and phone: **Sessions** (every running agent, who needs you, and resuming a chat when its limit resets), **Usage Limits** (how much of each subscription is used), **Usage History** (cost and tokens over weeks and months) and **Updates** (keeps the agent apps current and gives your phone Tern's newest Android build). They are optional, `bootstrap` doesn't touch them, and each is linked with one `tern plugin link`.
 
 ## What `bootstrap` touches
 | Target | What happens |
