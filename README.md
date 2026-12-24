@@ -1,12 +1,29 @@
 # Open Centaur: one rulebook for Gemini, Codex, and Claude agents
 
-**Open Centaur** is a small control plane for people who run several coding agents side by side. It keeps one set of global rules and skills in git and installs them into each agent's home folder, so Gemini (Antigravity), GPT (Codex), Claude, and OMP (`oh-my-pi`) all work from the same playbook. It runs under **Tern**, **T3 Code** on Windows, and **OMP** on headless Linux.
+**Open Centaur** is a small control plane for people who run several coding agents side by side. It keeps one set of global rules and skills in git and installs them into each agent's home folder, so Gemini (Antigravity), GPT (Codex), Claude, and OMP (`oh-my-pi`) all work from the same playbook. It runs under **Tern**, **T3 Code** on Windows, and **OMP** on Windows or headless Linux.
 
 It is pure Python (3.12+, stdlib only, run through `uv`), has no server or database, and every check mode is read-only.
 
-![You ask, a lead plans, builders work side by side, a different model judges, and you have the last look](docs/overview.svg)
+![You ask, a lead plans, builders work side by side, a different model judges, and you have the last look. Lead and builders share notes and a wiki. It runs in Tern, T3 Code and OMP.](docs/overview.svg)
 
 *Day-to-day use is in [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md). The detailed diagrams are in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).*
+
+## How it's coordinated
+One lead agent plans and hands out the work, builders do it in separate git worktrees, and a different model judges the result. How the lead hands work out depends on the app:
+
+| App | Hands out work with | Models |
+|---|---|---|
+| **Tern** | An orchestrator MCP server: each delegate gets its own tab and returns its answer and diff | Gemini, GPT, Claude |
+| **T3 Code** | Its built-in `delegate_task` | Gemini, GPT, Claude |
+| **OMP** | Its own subagents, or the same MCP server | Local models (for example through `llama.cpp`) or cloud ones |
+
+The Tern MCP server is a separate project and isn't in this repo. In an app with no way to delegate, agents skip those rules and work alone.
+
+What keeps them in step, whichever app they're in:
+- **Routing:** `centaur route` picks the model, effort and fallback for each kind of task, and skips providers that are low on quota if your profile names a quota command.
+- **Live board and notes:** `centaur status` shows who is on which branch (T3 Code and OMP are read directly, Tern through a command your profile names), and `centaur brief` passes on what earlier agents learned. Judges get no notes, so they stay independent.
+- **Wiki:** lasting lessons go in your own private Markdown wiki in git, each with its source.
+- **Local model gate:** `centaur sys1` asks a model on your machine for a quick yes or no on a screenshot before a paid one looks.
 
 ## What you get
 - **One global rulebook** ([`core/FLOW.md`](./core/FLOW.md), capped at 10 KB): model routing, delegation topologies, quota rules, and a standard dispatch header. It is installed as a marked block, so your other text in those files is left alone.

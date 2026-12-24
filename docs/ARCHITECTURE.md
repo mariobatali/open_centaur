@@ -2,7 +2,7 @@
 
 **Gemini (Antigravity / `agy`), OpenAI (Codex), Claude, and OMP (`oh-my-pi`)** share one portable rulebook and eight skills across **Tern**, **Windows T3 Code**, and **Linux compute servers**.
 
-![You ask, a lead plans, builders work side by side, a different model judges, and you have the last look](overview.svg)
+![You ask, a lead plans, builders work side by side, a different model judges, and you have the last look. Lead and builders share notes and a wiki. It runs in Tern, T3 Code and OMP.](overview.svg)
 
 ## Detailed diagrams
 
