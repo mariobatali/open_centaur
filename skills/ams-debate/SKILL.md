@@ -24,14 +24,14 @@ Do **not** use for straightforward single-file tasks or clear implementation sli
 
 ## Step 1: Check live providers & choose the explorer panel
 Call `orchestrator_capabilities` once per thread if available (Tern & T3 Code), and resolve model IDs and required options/efforts from the **Models table in `core/FLOW.md`** (never hardcode stale model IDs here):
-- **Standard ($20 partner active):** 2-family panel — Thread Lead (Anchor Lead) + Active Partner Lead from `core/FLOW.md`.
-- **Bonus 3-family panel** *(when two partner families are live alongside the Anchor)*: Anchor Lead + both Partner Leads for maximum cross-family independence.
+- **Standard ($20 partner active):** 2-family panel — the lead + one isolated explorer from another family.
+- **Bonus 3-family panel** *(when two partner families are live alongside the Anchor)*: the lead + one explorer from each of the other two families.
 - Never exceed 3 delegates without asking the owner first.
 
 ## Step 2: Issue strictly isolated briefs (anti-groupthink & context-lean)
-Start partner delegates in parallel (`delegate_spawn` + `delegate_wait(wait_for="all")` in Tern; `delegate_task` with `mode: "async"` in T3 Code). Every brief MUST:
+Start partner delegates in parallel (`delegate_spawn` with `notes="blind"` + `delegate_wait(wait_for="all")` in Tern; `delegate_task` with `mode: "async"` in T3 Code). Every brief MUST:
 1. State the exact problem, constraints, relevant file paths, and owner taste rules.
-2. **Omit the lead's preferred hypothesis and every other explorer's draft** — zero anchoring, zero peer reading.
+2. **Omit the lead's preferred hypothesis and every other explorer's draft or `NOTES`** — zero anchoring, zero peer reading.
 3. Require each explorer to:
    - propose 2 genuinely distinct approaches (not minor tweaks of one idea),
    - apply **devil's advocacy** to its own favorite (what breaks it / what assumption could be false),

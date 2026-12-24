@@ -20,7 +20,7 @@ class HarnessTests(unittest.TestCase):
     def test_bad_profile_does_not_fall_back_to_core(self):
         for name in ("demo-nonexistent-xyz", "../demo", "C:\\demo", "/demo"):
             with self.subTest(name=name), self.assertRaises(ValueError):
-                rules.sync_rules(profile=name, home=self.home)
+                rules.sync_rules(profile=name, home=self.home, guard_worktree=False)
         self.assertFalse(list(self.home.iterdir()))
 
     def test_linked_checkout_guard_before_global_writes(self):

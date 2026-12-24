@@ -22,6 +22,7 @@ Managed via [`core/skills.json`](../core/skills.json) and linked with `uv run ce
 - **`ams-debate`** *(local)* — decoupled multi-family exploration, tension-preserving synthesis, and pruned spec handoff.
 - **`ams-judge`** *(local)* — independent cross-family diff/visual verification + mandatory counterfactual test (`PASS / REVISE / BACKTRACK`).
 - **`harness-rsi`** *(local)* — Harness² × AMS recursive self-improvement (`flow:rsi`, `flow:hillclimb`).
+- **`playtest-round`** *(local)* — turns five or more playtest notes into a checked list; a note is done only when `centaur playtest check` passes.
 - **`workspace-health`** *(local)* — read-only weekly workspace health, disk headroom, worktree/cache, and git hygiene scorecard.
 - **`socratic-tutor`** *(Jane Street)* — say `"teach me <topic>"`, `"quiz me on <topic>"`, or `"drill me on <topic>"`.
 - **`avoid-ai-writing`** *(Conor Bronsdon)* — say `"clean up AI writing"`, `"audit for AI tells"`, or `"remove AI-isms"`.

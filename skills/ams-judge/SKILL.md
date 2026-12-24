@@ -28,10 +28,10 @@ Call `orchestrator_capabilities` once per thread when available (Tern & T3 Code)
 ## Step 2: Brief the judge without anchoring
 Every judge delegation brief (`delegate_spawn` / `delegate_wait` in Tern, `delegate_task` in T3 Code) MUST:
 1. Give the exact repo path, diff command (`git diff` or commit range), and exact verify/test command.
-2. **Exclude the builder's self-congratulatory narrative.** Give only the objective goal, acceptance criteria, and owner taste rules.
+2. **Exclude the builder's self-congratulatory narrative and the team's `NOTES`.** Give only the objective goal, acceptance criteria, and owner taste rules. In Tern, spawn with `notes="blind"`.
 3. Require the judge to:
    - **Read the raw diff** (or raw screenshots) directly,
-   - **Rerun the decisive checks raw** (don't trust claimed test results),
+   - **Rerun the decisive checks raw** (don't trust claimed test results). Start a slow suite once, in the background, and read the diff meanwhile; for counterfactuals run only the tests they touch,
    - **Design and test (or rigorously trace) at least ONE counterfactual:**
      *"Pick one passing case, flip one assumption/input/boundary while holding everything else fixed — does the fix still hold, or did it only accidentally satisfy the observed case?"*
    - Report findings by severity (`blocker` / `real-risk` / `nit`) and end with one verdict: **`PASS`**, **`REVISE`** (specific fixes), or **`BACKTRACK`** (approach is in a bad idea basin; name the broken assumption).
@@ -41,4 +41,4 @@ Every judge delegation brief (`delegate_spawn` / `delegate_wait` in Tern, `deleg
 - **`REVISE`**:
   - Route routine repairs to `gpt-6.3-astra` (`medium`), Claude `opus` (`medium`), or `gemini-helium` (`medium`). Escalate to `gpt-6.3-astra` (`high`) or `opus` (`high`) for tricky slices, two failed slices, frontier bugs with an unknown cause, or an explicit owner request. Neon can fix a one- or two-line issue in a file it already owns.
   - Re-run checks; only re-judge with a **fresh** judge delegation (`delegate_spawn` in Tern, `delegate_task` in T3 Code) if the repair was substantial (never reuse the old judge via `delegate_send` or `t3_thread_send`).
-- **`BACKTRACK`**: revert to the last clean commit, explicitly challenge the named broken assumption, and re-enter exploration (`ams-debate`) or escalate to the Active Partner Lead.
+- **`BACKTRACK`**: revert to the last clean commit, explicitly challenge the named broken assumption, and re-enter exploration (`ams-debate`) or escalate to the Partner named in the dispatch header.
