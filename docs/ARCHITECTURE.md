@@ -1,4 +1,4 @@
-# Centaur Style Orchestration — Architecture
+# Open Centaur: architecture
 
 **Gemini (Antigravity / `agy`), OpenAI (Codex), Claude, and OMP (`oh-my-pi`)** share one portable rulebook and eight skills across **Tern**, **Windows T3 Code**, and **Linux compute servers**.
 
@@ -8,7 +8,7 @@
 
 ## 2 · Runtime Information Flow & 3-Family Loop
 
-![Centaur Style Runtime Information Flow](architecture.svg)
+![Open Centaur runtime information flow](architecture.svg)
 
 ## Stack at a Glance
 
@@ -20,11 +20,12 @@
 | **2 · Builders** | `gpt-6.3-astra` (`low`/`med`/`high`) · `opus` (`low`/`med`/`high`) · fallback `helium` (`low`/`med`) | Effort-tiered parallel coding, `REVISE` repairs, and verbose scans in isolated git worktrees (API keys stripped). | [`core/FLOW.md`](../core/FLOW.md) |
 | **3 · Independent Judge** | Fresh cross-family judge (`helium (high)` on GPT/Claude; `gpt-6.3-astra` / `opus` (`high`) on Gemini) | Audits raw diffs, reruns decisive checks, and tests >=1 counterfactual before merge. | [`skills/ams-judge/SKILL.md`](../skills/ams-judge/SKILL.md) |
 | **4 · Visual & Local Gate** | `centaur sys1` (`Ollama gemma4:12b`) → `gpt-6.3-astra` / `opus` (`med`/`high`) + `extract-taste` | Local `$0` single-token logprob pre-filter (abstains on weak logprobs) + A/B visual critique. | [`sys1.py`](../centaur_style/sys1.py) |
+| **Live picture** | `centaur status` · `centaur brief` · `centaur wiki add` | Who is on which branch in any app, notes that fit the next task (never for judges or isolated explorers), and lessons saved with their source. Computed on each call. | [`board.py`](../centaur_style/board.py), [`brief.py`](../centaur_style/brief.py), [`wiki.py`](../centaur_style/wiki.py) |
 | **5 · Recursive Hillclimb** | `harness-rsi` + Git-tracked hillclimb ledger | Freezes baselines, tests `INV`/`DOM` proposals blind (`KEEP_BASE` valid), promotes proven `KEEP` wins. | [`skills/harness-rsi/SKILL.md`](../skills/harness-rsi/SKILL.md) |
 
 ## Project Memory
 
-Memory is git-only. Durable taste rules, lessons, and decisions live in each repo's `AGENTS.md` and commit history. Agents catch up with `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern), and `git log`.
+Memory is git-only. Durable taste rules, lessons, and decisions live in each repo's `AGENTS.md` and commit history. Agents catch up with `centaur brief`, then `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern), and `git log`.
 
 An optional [private wiki](WIKI.md) holds sourced history. The CLI reads Markdown on demand and ranks individual bullets within the selected project and shared pages. Only the private overlay supplies machine-specific lookup instructions.
 

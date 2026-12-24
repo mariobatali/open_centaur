@@ -1,4 +1,4 @@
-<svg viewBox="0 0 1120 680" width="1120" height="680" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Centaur Control Plane and Configuration Sync Information Flow">
+<svg viewBox="0 0 1120 680" width="1120" height="680" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Open Centaur control plane and Configuration Sync Information Flow">
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -41,13 +41,13 @@
   <text x="42" y="109" class="kicker" fill="#60a5fa">Portable Core</text>
   <rect x="268" y="97" width="54" height="16" rx="4" fill="#1e3a5f" stroke="#60a5fa" stroke-width="0.8"/>
   <text x="295" y="105" class="badge-txt" fill="#93c5fd">PUBLIC</text>
-  <text x="42" y="128" class="title mono">centaur_style/</text>
+  <text x="42" y="128" class="title mono">open_centaur/</text>
   <text x="42" y="147" class="code mono">core/FLOW.md</text>
   <text x="140" y="147" class="muted">universal rules (&lt;=10 KB)</text>
   <text x="42" y="165" class="code mono">core/skills.json</text>
-  <text x="158" y="165" class="muted">manifest v4 (7 skills)</text>
+  <text x="158" y="165" class="muted">manifest v4 (8 skills)</text>
   <text x="42" y="183" class="code mono">skills/</text>
-  <text x="95" y="183" class="muted">ams-debate · ams-judge · harness-rsi</text>
+  <text x="95" y="183" class="muted">5 local, 3 from upstream repos</text>
   <text x="42" y="201" class="muted">profiles/{example-windows, linux-server}/</text>
 
   <!-- 1B: Private Profile Overlay -->
@@ -58,8 +58,8 @@
   <text x="42" y="264" class="title mono">$CENTAUR_PROFILES_DIR/&lt;id&gt;/</text>
   <text x="42" y="283" class="code mono">overlay.md</text>
   <text x="118" y="283" class="muted">machine rules + wiki cmd</text>
-  <text x="42" y="301" class="code mono">MACHINE.md</text>
-  <text x="122" y="301" class="muted">paths &amp; toolchains (on-demand)</text>
+  <text x="42" y="301" class="code mono">machine.json</text>
+  <text x="122" y="301" class="muted">repos, branches &amp; probes</text>
   <text x="42" y="319" class="code mono">wiki.path</text>
   <text x="112" y="319" class="muted">points to private git wiki</text>
   <text x="42" y="337" class="code mono">theme/</text>
@@ -89,7 +89,7 @@
   <rect x="410" y="238" width="300" height="88" rx="10" fill="#131c31" stroke="#fbbf24" stroke-width="1.2"/>
   <text x="424" y="256" class="kicker" fill="#fbbf24">sync-skills · Junction / Symlink Linker</text>
   <text x="424" y="274" class="body">Validates manifest v4 &amp; SKILL.md frontmatter name</text>
-  <text x="424" y="291" class="body">Links 7 skills: mklink /J (Win) · symlink (POSIX)</text>
+  <text x="424" y="291" class="body">Links 8 skills: mklink /J (Win) · symlink (POSIX)</text>
   <text x="424" y="308" class="muted">Non-recursive unlink only — refuses real dirs</text>
 
   <!-- 2C: bootstrap / check -->
@@ -106,25 +106,25 @@
   <rect x="786" y="90" width="306" height="68" rx="10" fill="#131c31" stroke="#60a5fa" stroke-width="1.4"/>
   <text x="800" y="109" class="kicker" fill="#60a5fa">Gemini · Antigravity (agy)</text>
   <text x="800" y="128" class="code mono">~/.gemini/GEMINI.md</text>
-  <text x="800" y="145" class="muted mono">~/.gemini/config/skills/&lt;7 skills&gt;</text>
+  <text x="800" y="145" class="muted mono">~/.gemini/config/skills/&lt;8 skills&gt;</text>
 
   <!-- 3B: Claude -->
   <rect x="786" y="170" width="306" height="68" rx="10" fill="#131c31" stroke="#c084fc" stroke-width="1.4"/>
   <text x="800" y="189" class="kicker" fill="#c084fc">Claude (claude / claudeAgent)</text>
   <text x="800" y="208" class="code mono">~/.claude/CLAUDE.md</text>
-  <text x="800" y="225" class="muted mono">~/.claude/skills/&lt;7 skills&gt;</text>
+  <text x="800" y="225" class="muted mono">~/.claude/skills/&lt;8 skills&gt;</text>
 
   <!-- 3C: Codex -->
   <rect x="786" y="250" width="306" height="68" rx="10" fill="#131c31" stroke="#fbbf24" stroke-width="1.4"/>
   <text x="800" y="269" class="kicker" fill="#fbbf24">Codex / OpenAI (codex)</text>
   <text x="800" y="288" class="code mono">~/.codex/AGENTS.md</text>
-  <text x="800" y="305" class="muted mono">~/.agents/skills/&lt;7 skills&gt;</text>
+  <text x="800" y="305" class="muted mono">~/.agents/skills/&lt;8 skills&gt;</text>
 
   <!-- 3D: OMP -->
   <rect x="786" y="330" width="306" height="64" rx="10" fill="#131c31" stroke="#22d3ee" stroke-width="1.4"/>
   <text x="800" y="349" class="kicker" fill="#22d3ee">OMP · oh-my-pi (if installed)</text>
   <text x="800" y="368" class="code mono">~/.omp/agent/AGENTS.md</text>
-  <text x="800" y="384" class="muted mono">~/.omp/agent/skills/&lt;7 skills&gt;</text>
+  <text x="800" y="384" class="muted mono">~/.omp/agent/skills/&lt;8 skills&gt;</text>
 
   <!-- 3E: T3 Themes -->
   <rect x="786" y="406" width="306" height="56" rx="10" fill="#131c31" stroke="#334155" stroke-width="1.3"/>
@@ -167,7 +167,7 @@
   <text x="184" y="584" class="muted">approved checkpoints</text>
   <text x="58" y="604" class="code mono">harness-rsi ledger</text>
   <text x="184" y="604" class="muted">blind hillclimb history</text>
-  <text x="58" y="626" class="muted">Catch-up: git log + t3_thread_* / delegate_status</text>
+  <text x="58" y="626" class="muted">Catch-up: centaur brief, then git log</text>
 
   <!-- Memory Card 2 -->
   <rect x="392" y="524" width="336" height="118" rx="10" fill="#131c31" stroke="#34d399" stroke-width="1.2"/>
@@ -176,15 +176,15 @@
   <text x="470" y="564" class="muted">(&lt;=60 lines) + projects/&lt;slug&gt;/ + shared</text>
   <text x="406" y="584" class="body">Every page requires Reviewed, Source &amp; bullets</text>
   <text x="406" y="603" class="body">Optional Expires: YYYY-MM-DD auto-omits stale notes</text>
-  <text x="406" y="626" class="muted">centaur wiki lint: &lt;=8 KB/file · no links/junctions</text>
+  <text x="406" y="626" class="muted">wiki add: one sourced note · lint: flags what is gone</text>
 
   <!-- Memory Card 3 -->
   <rect x="748" y="524" width="328" height="118" rx="10" fill="#131c31" stroke="#c084fc" stroke-width="1.2"/>
-  <text x="762" y="544" class="kicker" fill="#c084fc">Layer 3 · On-Demand Lexical Recall</text>
-  <text x="762" y="564" class="code mono">centaur wiki brief --project &lt;slug&gt; "q"</text>
-  <text x="762" y="584" class="body">Ranks bullets by rare-term hits + title boost</text>
-  <text x="762" y="603" class="body">Returns cited file, line, review date &amp; source</text>
-  <text x="762" y="626" class="muted">Updated at milestones; private wiki stays out of public repos</text>
+  <text x="762" y="544" class="kicker" fill="#c084fc">Layer 3 · Live Board &amp; Recall</text>
+  <text x="762" y="564" class="code mono">centaur status · centaur brief "q"</text>
+  <text x="762" y="584" class="body">Branches, who is on them, notes from the last 12 h</text>
+  <text x="762" y="603" class="body">+ wiki bullets with file, line, date &amp; source</text>
+  <text x="762" y="626" class="muted">Computed on each call; the private wiki stays private</text>
 
   <!-- Overlay wiki.path dashed connector down gutter to Memory Layer 2 -->
   <path d="M334,322 L362,322 L362,474 L560,474 L560,522" fill="none" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-purple)"/>

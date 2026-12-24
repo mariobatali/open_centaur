@@ -4,7 +4,7 @@
 
 It is pure Python (3.12+, stdlib only, run through `uv`), has no server or database, and every check mode is read-only.
 
-![Centaur Style Runtime Architecture](docs/architecture.svg)
+![Open Centaur runtime architecture](docs/architecture.svg)
 
 *[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) has both architecture diagrams (control-plane sync and the 3-family runtime loop). [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md) covers day-to-day use.*
 
@@ -69,7 +69,7 @@ Keep machine-specific paths, project lists, and themes out of the shared repo:
 Profile lookup order: `$CENTAUR_PROFILES_DIR/<profile>` → `profiles.local/<profile>` → `profiles/<profile>`.
 
 ## Project memory
-Memory is git-only. Keep durable taste rules, lessons, and decisions in each repo's `AGENTS.md` and commit history. Catch up with `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern), and `git log`. The `harness-rsi` skill defines the repo-local hillclimb ledger.
+Memory is git-only. Keep durable taste rules, lessons, and decisions in each repo's `AGENTS.md` and commit history. Catch up with `centaur brief`, then `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern), and `git log`. The `harness-rsi` skill defines the repo-local hillclimb ledger.
 
 For a private, searchable [Markdown wiki](docs/WIKI.md), put its directory path in the active profile's `wiki.path`. The CLI reads files directly. It needs no database, model, or background process.
 
