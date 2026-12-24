@@ -2,13 +2,23 @@
 
 **Gemini (Antigravity / `agy`), OpenAI (Codex), Claude, and OMP (`oh-my-pi`)** share one portable rulebook and eight skills across **Tern**, **Windows T3 Code**, and **Linux compute servers**.
 
-## 1 · Control Plane & Configuration Sync
+![You ask, a lead plans, builders work side by side, a different model judges, and you have the last look](overview.svg)
+
+## Detailed diagrams
+
+<details>
+<summary><b>1 · Control plane and configuration sync</b>: how the rules and skills reach each agent</summary>
 
 ![Control Plane and Configuration Sync Flow](control_plane_sync.svg)
 
-## 2 · Runtime Information Flow & 3-Family Loop
+</details>
+
+<details>
+<summary><b>2 · Runtime information flow</b>: models, judging, the live board and the improvement loop</summary>
 
 ![Open Centaur runtime information flow](architecture.svg)
+
+</details>
 
 ## Stack at a Glance
 

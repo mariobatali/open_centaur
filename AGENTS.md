@@ -31,7 +31,7 @@ This repo is the single source of truth for the **Centaur Style** setup across *
 - `core/skills.json`: manifest for all 8 global skills.
 - `profiles/example-windows/`: generic Windows T3 Code profile template (keep personal profiles in gitignored `profiles.local/` or `$CENTAUR_PROFILES_DIR`).
 - `profiles/linux-server/`: headless Linux + OMP (`oh-my-pi`) overlay.
-- `docs/`: `ARCHITECTURE.md`, `PLAYBOOK.md`, `WIKI.md`, and the two SVG figures.
+- `docs/`: `ARCHITECTURE.md`, `PLAYBOOK.md`, `WIKI.md`, and the SVG figures (`overview.svg` is the README's: keep it to a few words).
 
 ## Project memory
 

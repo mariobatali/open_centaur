@@ -1,0 +1,60 @@
+<svg viewBox="0 0 840 392" width="840" height="392" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="You ask, a lead plans, builders work side by side, a different model judges, and you have the last look. Lead and builders share notes.">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-anchor: middle; }
+    .name { font-size: 27px; font-weight: 700; fill: #f8fafc; }
+    .say { font-size: 18px; fill: #cbd5e1; }
+    .way { font-size: 18px; font-weight: 600; }
+    .line { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+  </style>
+  <defs>
+    <marker id="to-white" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#e2e8f0"/></marker>
+    <marker id="to-amber" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#fbbf24"/></marker>
+    <marker id="to-cyan" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#22d3ee"/></marker>
+  </defs>
+
+  <rect width="840" height="392" rx="18" fill="#0b1020"/>
+
+  <!-- the way back to you -->
+  <path class="line" stroke="#e2e8f0" d="M720,104 V58 Q720,42 704,42 H136 Q120,42 120,58 V96" marker-end="url(#to-white)"/>
+  <rect x="322" y="26" width="196" height="32" fill="#0b1020"/>
+  <text x="420" y="48" class="way" fill="#e2e8f0">you look and listen</text>
+
+  <!-- you, lead, builders (a stack), judge -->
+  <rect x="40" y="104" width="160" height="124" rx="14" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.5"/>
+  <text x="120" y="147" class="name">You</text>
+  <text x="120" y="180" class="say">say what</text>
+  <text x="120" y="203" class="say">you want</text>
+
+  <rect x="240" y="104" width="160" height="124" rx="14" fill="#131c31" stroke="#60a5fa" stroke-width="2.5"/>
+  <text x="320" y="147" class="name">Lead</text>
+  <text x="320" y="180" class="say">plans and splits</text>
+  <text x="320" y="203" class="say">the work</text>
+
+  <rect x="458" y="86" width="124" height="40" rx="11" fill="#131c31" stroke="#fbbf24" stroke-opacity="0.4" stroke-width="2"/>
+  <rect x="449" y="95" width="142" height="40" rx="12" fill="#131c31" stroke="#fbbf24" stroke-opacity="0.65" stroke-width="2"/>
+  <rect x="440" y="104" width="160" height="124" rx="14" fill="#131c31" stroke="#fbbf24" stroke-width="2.5"/>
+  <text x="520" y="147" class="name">Builders</text>
+  <text x="520" y="180" class="say">work side</text>
+  <text x="520" y="203" class="say">by side</text>
+
+  <rect x="640" y="104" width="160" height="124" rx="14" fill="#131c31" stroke="#34d399" stroke-width="2.5"/>
+  <text x="720" y="147" class="name">Judge</text>
+  <text x="720" y="180" class="say">a different</text>
+  <text x="720" y="203" class="say">model checks</text>
+
+  <path class="line" stroke="#e2e8f0" d="M206,166 H232" marker-end="url(#to-white)"/>
+  <path class="line" stroke="#e2e8f0" d="M406,166 H432" marker-end="url(#to-white)"/>
+  <path class="line" stroke="#e2e8f0" d="M606,166 H632" marker-end="url(#to-white)"/>
+
+  <!-- not right yet -->
+  <path class="line" stroke="#fbbf24" stroke-dasharray="7 6" d="M720,230 V252 Q720,266 706,266 H584 Q570,266 570,252 V238" marker-end="url(#to-amber)"/>
+  <rect x="622" y="252" width="46" height="28" fill="#0b1020"/>
+  <text x="645" y="272" class="way" fill="#fbbf24">fix</text>
+
+  <!-- shared notes: lead and builders only, so the judge stays independent -->
+  <path class="line" stroke="#22d3ee" d="M320,288 V238" marker-end="url(#to-cyan)"/>
+  <path class="line" stroke="#22d3ee" d="M490,288 V238" marker-end="url(#to-cyan)"/>
+  <rect x="240" y="290" width="360" height="74" rx="14" fill="#131c31" stroke="#22d3ee" stroke-width="2.5"/>
+  <text x="420" y="321" class="name" style="font-size:23px">Shared notes</text>
+  <text x="420" y="347" class="say">who is on what, and what they learned</text>
+</svg>

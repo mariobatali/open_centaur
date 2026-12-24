@@ -4,9 +4,9 @@
 
 It is pure Python (3.12+, stdlib only, run through `uv`), has no server or database, and every check mode is read-only.
 
-![Open Centaur runtime architecture](docs/architecture.svg)
+![You ask, a lead plans, builders work side by side, a different model judges, and you have the last look](docs/overview.svg)
 
-*[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) has both architecture diagrams (control-plane sync and the 3-family runtime loop). [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md) covers day-to-day use.*
+*Day-to-day use is in [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md). The detailed diagrams are in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).*
 
 ## What you get
 - **One global rulebook** ([`core/FLOW.md`](./core/FLOW.md), capped at 10 KB): model routing, delegation topologies, quota rules, and a standard dispatch header. It is installed as a marked block, so your other text in those files is left alone.
@@ -77,7 +77,7 @@ For a private, searchable [Markdown wiki](docs/WIKI.md), put its directory path 
 ```bash
 uv run centaur check                  # read-only audit of rules, skills, theme and configured wiki
 uv run centaur sync-rules             # install core/FLOW.md + profile overlay for Claude, Gemini, Codex, and OMP
-uv run centaur sync-skills [--update] # link the 7 skills (symlinks on POSIX, junctions on Windows)
+uv run centaur sync-skills [--update] # link the skills (symlinks on POSIX, junctions on Windows)
 uv run centaur status demo            # one repo; without a name: the one you are in, or outside any, all in machine.json
 uv run centaur brief "build cache"    # inside a repo: catch up before you start
 uv run centaur wiki add "Key the cache by toolchain." --source "demo 12ab345"
@@ -91,7 +91,7 @@ uv run centaur sys1 --image screenshot.png --noul "Is the text legible?"
 - `core/FLOW.md`, `core/skills.json`: portable rules and the skill manifest
 - `skills/`: the five local skills (AMS, playtest rounds, workspace health)
 - `profiles/`: `example-windows` template and `linux-server` overlay
-- `docs/`: [`ARCHITECTURE.md`](./docs/ARCHITECTURE.md), [`PLAYBOOK.md`](./docs/PLAYBOOK.md), [`WIKI.md`](./docs/WIKI.md), and the two SVG figures
+- `docs/`: [`ARCHITECTURE.md`](./docs/ARCHITECTURE.md), [`PLAYBOOK.md`](./docs/PLAYBOOK.md), [`WIKI.md`](./docs/WIKI.md), and the SVG figures
 - `tests/`: unit tests
 - `AGENTS.md` / `CLAUDE.md`: instructions for agents working on this repo
 
