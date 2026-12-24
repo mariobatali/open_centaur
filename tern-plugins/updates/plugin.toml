@@ -1,0 +1,13 @@
+schema = 1
+id = "updates"
+name = "Updates"
+version = "0.1.0"
+description = "Keeps the agent apps up to date, and hands your phone Tern's newest Android build."
+icon = "download"
+host = "host.luau"
+window = "window.luau"
+
+[[blocks]]
+id = "page"
+title = "Updates"
+icon = "download"

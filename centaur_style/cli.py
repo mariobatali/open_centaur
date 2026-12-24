@@ -12,7 +12,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from centaur_style import __version__, agents, board, bootstrap, brief, chats, machine, paths, playtest, quota, route_text, routes, routing, rules, skills, sys1, wiki
+from centaur_style import __version__, agents, board, bootstrap, brief, chats, machine, paths, playtest, quota, route_text, routes, routing, rules, skills, sys1, updates, wiki
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -47,6 +47,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_brief.add_argument("--delegate", action="store_true", help="Only the lines to end a delegate's brief with, if any: recent notes on the repo and the wiki's on the task. Not for judges")
     p_brief.add_argument("--skip", action="append", default=[], metavar="APP", help="Leave out one app's agents and notes (Tern, T3 or OMP)")
 
+    p_updates = sub.add_parser("updates", help="Which agent apps are behind, and the phone's download link")
+    p_updates.add_argument("--apply", nargs="*", metavar="APP", help="Update claude, codex or agy (default: all that are behind and not in use)")
+    p_updates.add_argument("--json", action="store_true")
     p_chats = sub.add_parser("chats", help="List the owner's chats in any app, to pick one up in another")
     p_chats.add_argument("repo", nargs="?", help="Only chats in this repo (a name in machine.json, or a folder)")
     p_chats.add_argument("--find", default="", metavar="WORDS", help="Only chats with these words in the title")
@@ -274,6 +277,13 @@ def _dispatch(argv: list[str]) -> int:
         last = args.which.lower() == "last"
         chat = chats.pick(chats.latest_other(listed.chats, chats.own_key()) if last else listed.chats, args.which)
         print(chats.search(chat, args.find) if args.find else chats.handoff(chat, listed.chats, budget=max(4000, args.max), inside=inside))
+        return 0
+    if args.command == "updates":
+        if args.apply is not None:
+            print("\n".join(updates.apply(args.apply)))
+        else:
+            apps = updates.look()
+            print(updates.as_json(apps) if args.json else updates.as_text(apps))
         return 0
     if args.command == "clean":
         print(chats.clean(sys.stdin.buffer.read().decode("utf-8", errors="replace").replace("\r\n", "\n")), end="")
