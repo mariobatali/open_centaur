@@ -544,6 +544,12 @@ class CommandTests(Space):
         self.assertEqual(self.run_cli("status", "gmae")[0], 1)
         self.assertIn("one of: game", self.run_cli("status", "gmae")[2])
 
+    def test_another_program_reads_utf8(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+        code = "from centaur_style import cli; cli._dispatch = lambda _: print('832\u00d7468 \u2192'); cli.main([])"
+        done = subprocess.run([sys.executable, "-c", code], capture_output=True, cwd=Path(cli.__file__).parents[1], env=env, stdin=subprocess.DEVNULL)
+        self.assertEqual(done.stdout.decode("utf-8").strip(), "832\u00d7468 \u2192", done.stderr)
+
     def test_without_a_profile_it_works_in_the_current_repo(self):
         self.machine = {}
         self.assertTrue(self.run_cli("status", cwd=self.game)[1].startswith("game, "))
