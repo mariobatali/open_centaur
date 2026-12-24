@@ -1,76 +1,90 @@
-<svg viewBox="0 0 840 564" width="840" height="564" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="You ask, a lead plans, builders work side by side, a different model judges, and you have the last look. Lead and builders share notes and a wiki. It runs in Tern, T3 Code and OMP.">
+<svg viewBox="0 0 840 798" width="840" height="798" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="You say what you want. A lead in OMP, Tern or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for OMP and Tern, t3-code for T3 Code. Builders work side by side, a different model judges, and you have the last look. Centaur keeps every app on the same rules, board, notes and wiki.">
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-anchor: middle; }
-    .name { font-size: 27px; font-weight: 700; fill: #f8fafc; }
+    .name { font-size: 26px; font-weight: 700; fill: #f8fafc; }
+    .part { font-size: 21px; font-weight: 700; fill: #f8fafc; }
     .say { font-size: 18px; fill: #cbd5e1; }
     .way { font-size: 18px; font-weight: 600; }
+    .left { text-anchor: start; }
     .line { fill: none; stroke-width: 2.5; stroke-linecap: round; }
   </style>
   <defs>
     <marker id="to-white" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#e2e8f0"/></marker>
     <marker id="to-amber" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#fbbf24"/></marker>
+    <marker id="to-purple" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#c084fc"/></marker>
     <marker id="to-cyan" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#22d3ee"/></marker>
   </defs>
 
-  <rect width="840" height="564" rx="18" fill="#0b1020"/>
+  <rect width="840" height="798" rx="18" fill="#0b1020"/>
 
-  <!-- the way back to you -->
-  <path class="line" stroke="#e2e8f0" d="M720,104 V58 Q720,42 704,42 H136 Q120,42 120,58 V96" marker-end="url(#to-white)"/>
-  <rect x="322" y="26" width="196" height="32" fill="#0b1020"/>
-  <text x="420" y="48" class="way" fill="#e2e8f0">you look and listen</text>
+  <!-- you -->
+  <rect x="40" y="28" width="360" height="64" rx="14" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.5"/>
+  <text x="62" y="69" class="name left">You</text>
+  <text x="124" y="68" class="say left">say what you want</text>
+  <path class="line" stroke="#e2e8f0" d="M220,94 V116" marker-end="url(#to-white)"/>
 
-  <!-- you, lead, builders (a stack), judge -->
-  <rect x="40" y="104" width="160" height="124" rx="14" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.5"/>
-  <text x="120" y="147" class="name">You</text>
-  <text x="120" y="180" class="say">say what</text>
-  <text x="120" y="203" class="say">you want</text>
+  <!-- lead, in one of three apps -->
+  <rect x="40" y="124" width="720" height="142" rx="14" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+  <text x="62" y="160" class="name left">Lead</text>
+  <text x="136" y="159" class="say left">plans and splits the work, in any of these apps</text>
+  <rect x="56" y="178" width="218" height="70" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="165" y="208" class="part">OMP</text>
+  <text x="165" y="234" class="say">API key or local model</text>
+  <rect x="291" y="178" width="218" height="70" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="400" y="208" class="part">Tern</text>
+  <text x="400" y="234" class="say">agy, codex or claude</text>
+  <rect x="526" y="178" width="218" height="70" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="635" y="208" class="part">T3 Code</text>
+  <text x="635" y="234" class="say">agy, codex or claude</text>
 
-  <rect x="240" y="104" width="160" height="124" rx="14" fill="#131c31" stroke="#60a5fa" stroke-width="2.5"/>
-  <text x="320" y="147" class="name">Lead</text>
-  <text x="320" y="180" class="say">plans and splits</text>
-  <text x="320" y="203" class="say">the work</text>
+  <!-- the MCP server each app calls through: OMP and Tern share one -->
+  <path class="line" stroke="#c084fc" d="M165,250 V294" marker-end="url(#to-purple)"/>
+  <path class="line" stroke="#c084fc" d="M400,250 V294" marker-end="url(#to-purple)"/>
+  <path class="line" stroke="#c084fc" d="M635,250 V294" marker-end="url(#to-purple)"/>
+  <rect x="56" y="302" width="453" height="74" rx="14" fill="#131c31" stroke="#c084fc" stroke-width="2.5"/>
+  <text x="282" y="333" class="part">tern-orchestrator MCP</text>
+  <text x="282" y="360" class="say">checks quota, adds notes, opens Tern tabs</text>
+  <rect x="526" y="302" width="218" height="74" rx="14" fill="#131c31" stroke="#c084fc" stroke-width="2.5"/>
+  <text x="635" y="333" class="part">t3-code MCP</text>
+  <text x="635" y="360" class="say">built in, opens threads</text>
+  <path class="line" stroke="#c084fc" d="M282,378 V406" marker-end="url(#to-purple)"/>
+  <path class="line" stroke="#c084fc" d="M635,378 V406" marker-end="url(#to-purple)"/>
 
-  <rect x="458" y="86" width="124" height="40" rx="11" fill="#131c31" stroke="#fbbf24" stroke-opacity="0.4" stroke-width="2"/>
-  <rect x="449" y="95" width="142" height="40" rx="12" fill="#131c31" stroke="#fbbf24" stroke-opacity="0.65" stroke-width="2"/>
-  <rect x="440" y="104" width="160" height="124" rx="14" fill="#131c31" stroke="#fbbf24" stroke-width="2.5"/>
-  <text x="520" y="147" class="name">Builders</text>
-  <text x="520" y="180" class="say">Gemini, GPT</text>
-  <text x="520" y="203" class="say">and Claude</text>
+  <!-- the agents it opens -->
+  <rect x="40" y="414" width="720" height="186" rx="14" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="62" y="450" class="name left">Team</text>
+  <text x="146" y="449" class="say left">agy, codex and claude, on your subscriptions</text>
+  <rect x="88" y="494" width="254" height="96" rx="12" fill="#131c31" stroke="#fbbf24" stroke-width="2" stroke-opacity="0.45"/>
+  <rect x="72" y="470" width="286" height="108" rx="14" fill="#131c31" stroke="#fbbf24" stroke-width="2.5"/>
+  <text x="215" y="506" class="name">Builders</text>
+  <text x="215" y="534" class="say">side by side,</text>
+  <text x="215" y="558" class="say">each in its own worktree</text>
+  <rect x="442" y="470" width="286" height="108" rx="14" fill="#131c31" stroke="#34d399" stroke-width="2.5"/>
+  <text x="585" y="506" class="name">Judge</text>
+  <text x="585" y="534" class="say">a different model checks,</text>
+  <text x="585" y="558" class="say">without seeing the notes</text>
+  <path class="line" stroke="#e2e8f0" d="M364,498 H432" marker-end="url(#to-white)"/>
+  <path class="line" stroke="#fbbf24" d="M438,552 H370" marker-end="url(#to-amber)" stroke-dasharray="7 6"/>
+  <text x="400" y="533" class="way" fill="#fbbf24">fix</text>
 
-  <rect x="640" y="104" width="160" height="124" rx="14" fill="#131c31" stroke="#34d399" stroke-width="2.5"/>
-  <text x="720" y="147" class="name">Judge</text>
-  <text x="720" y="180" class="say">a different</text>
-  <text x="720" y="203" class="say">model checks</text>
+  <!-- back to you -->
+  <path class="line" stroke="#e2e8f0" d="M730,524 H778 Q796,524 796,506 V78 Q796,60 778,60 H410" marker-end="url(#to-white)"/>
+  <rect x="506" y="44" width="194" height="32" fill="#0b1020"/>
+  <text x="603" y="66" class="way" fill="#e2e8f0">you look and listen</text>
 
-  <path class="line" stroke="#e2e8f0" d="M206,166 H232" marker-end="url(#to-white)"/>
-  <path class="line" stroke="#e2e8f0" d="M406,166 H432" marker-end="url(#to-white)"/>
-  <path class="line" stroke="#e2e8f0" d="M606,166 H632" marker-end="url(#to-white)"/>
-
-  <!-- not right yet -->
-  <path class="line" stroke="#fbbf24" stroke-dasharray="7 6" d="M720,230 V252 Q720,266 706,266 H584 Q570,266 570,252 V238" marker-end="url(#to-amber)"/>
-  <rect x="622" y="252" width="46" height="28" fill="#0b1020"/>
-  <text x="645" y="272" class="way" fill="#fbbf24">fix</text>
-
-  <!-- shared notes: lead and builders only, so the judge stays independent -->
-  <path class="line" stroke="#22d3ee" d="M320,288 V238" marker-end="url(#to-cyan)"/>
-  <path class="line" stroke="#22d3ee" d="M490,288 V238" marker-end="url(#to-cyan)"/>
-  <rect x="240" y="290" width="360" height="74" rx="14" fill="#131c31" stroke="#22d3ee" stroke-width="2.5"/>
-  <text x="420" y="321" class="name" style="font-size:23px">Shared notes + wiki</text>
-  <text x="420" y="347" class="say">who is on what, and what they learned</text>
-
-  <!-- the apps it runs in -->
-  <path class="line" stroke="#334155" d="M40,402 H244 M596,402 H800"/>
-  <text x="420" y="408" class="way" fill="#94a3b8">same rules and skills in every app</text>
-  <rect x="40" y="428" width="240" height="108" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
-  <text x="160" y="463" class="name" style="font-size:23px">Tern</text>
-  <text x="160" y="491" class="say">agy, codex and claude</text>
-  <text x="160" y="515" class="say">call each other over MCP</text>
-  <rect x="300" y="428" width="240" height="108" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
-  <text x="420" y="463" class="name" style="font-size:23px">T3 Code</text>
-  <text x="420" y="491" class="say">agy, codex and claude</text>
-  <text x="420" y="515" class="say">call via delegate_task</text>
-  <rect x="560" y="428" width="240" height="108" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
-  <text x="680" y="463" class="name" style="font-size:23px">OMP</text>
-  <text x="680" y="491" class="say">API key or local model</text>
-  <text x="680" y="515" class="say">calls all three over MCP</text>
+  <!-- what every app shares: the lead and the builders read it, the judge gets no notes -->
+  <path class="line" stroke="#22d3ee" d="M38,708 H28 Q18,708 18,698 V205 Q18,195 28,195 H31" marker-end="url(#to-cyan)"/>
+  <path class="line" stroke="#22d3ee" d="M215,640 V610" marker-end="url(#to-cyan)"/>
+  <rect x="40" y="642" width="720" height="132" rx="14" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+  <text x="62" y="678" class="name left">Centaur</text>
+  <text x="172" y="677" class="say left">keeps every app in step</text>
+  <rect x="56" y="692" width="218" height="66" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="165" y="722" class="part">Rules + skills</text>
+  <text x="165" y="748" class="say">one set, synced to all</text>
+  <rect x="291" y="692" width="218" height="66" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="400" y="722" class="part">Live board</text>
+  <text x="400" y="748" class="say">who is on what</text>
+  <rect x="526" y="692" width="218" height="66" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="635" y="722" class="part">Notes + wiki</text>
+  <text x="635" y="748" class="say">what they learned</text>
 </svg>

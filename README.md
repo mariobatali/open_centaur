@@ -4,7 +4,7 @@
 
 It is pure Python (3.12+, stdlib only, run through `uv`), has no server or database, and every check mode is read-only.
 
-![You ask, a lead plans, builders work side by side, a different model judges, and you have the last look. Lead and builders share notes and a wiki. It runs in Tern, T3 Code and OMP.](docs/overview.svg)
+![You say what you want. A lead in OMP, Tern or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for OMP and Tern, t3-code for T3 Code. Builders work side by side, a different model judges, and you have the last look. Centaur keeps every app on the same rules, board, notes and wiki.](docs/overview.svg)
 
 *Day-to-day use is in [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md). The detailed diagrams are in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).*
 
@@ -13,13 +13,13 @@ One lead agent plans and hands out the work, builders do it in separate git work
 
 | App | What runs | Signs in with | How one calls another |
 |---|---|---|---|
-| **Tern** | The normal `agy` (Gemini), `codex` (GPT) and `claude` command-line apps, each in its own tab | Your Google, ChatGPT and Claude subscriptions. Delegates never see API keys | The lead calls `delegate_spawn` on the `tern-orchestrator` MCP server. It opens another of the three in a new tab and brings back the answer and the diff |
-| **T3 Code** | The same three, as threads | The same subscriptions | The lead calls T3's built-in `delegate_task`, which starts a child thread on another of the three |
-| **OMP** | OMP's own agent, on whichever model you give it | An API key for a cloud model, or none for a local one (for example through `llama.cpp`) | The same MCP server as Tern, so a local model can lead while `agy`, `codex` and `claude` do the work on your subscriptions |
+| **Tern** | The normal `agy` (Gemini), `codex` (GPT) and `claude` command-line apps, each in its own tab | Your Google, ChatGPT and Claude subscriptions. Delegates never see API keys | The lead calls `delegate_spawn` on the `tern-orchestrator` MCP server. It checks quota, adds earlier notes to the brief, opens another of the three in a new tab, and brings back the answer and the diff |
+| **T3 Code** | The same three, as threads | The same subscriptions | The lead calls `delegate_task` on `t3-code`, the MCP server built into T3. It starts a child thread on another of the three. Quota and notes come from `centaur route` and `centaur brief` |
+| **OMP** | OMP's own agent, on whichever model you give it | An API key for a cloud model, or none for a local one (for example through `llama.cpp`) | The same `tern-orchestrator` server as Tern, so a local model can lead while `agy`, `codex` and `claude` do the work on your subscriptions |
 
 For example, in Tern, Gemini (`agy`) can lead, hand the build to GPT (`codex`) over MCP, then hand the diff to Claude to judge. Or Claude leads and calls `agy` and `codex` the same way.
 
-Delegates don't delegate further, so there is always one lead. The Tern MCP server is a separate project and isn't in this repo. In an app with no way to delegate, agents skip the delegation rules and work alone.
+Delegates don't delegate further, so there is always one lead. Both MCP servers run on your own machine. `t3-code` comes with T3 Code; `tern-orchestrator` is a separate project and isn't in this repo. In an app with no way to delegate, agents skip the delegation rules and work alone.
 
 What keeps them in step, whichever app they're in:
 - **Routing:** `centaur route` picks the model, effort and fallback for each kind of task, and skips providers that are low on quota if your profile names a quota command.
