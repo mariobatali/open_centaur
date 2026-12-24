@@ -145,9 +145,7 @@ end
 
 tern.block.define("page", {
 	font = "sans",
-	title = function()
-		return "Updates"
-	end,
+	title = function() return "brew" end, -- For the icon; window.luau names the tab.
 	init = function(cx)
 		pages[cx.pane] = cx
 		if os.time() - (get("checked", "number") or 0) > 60 then
