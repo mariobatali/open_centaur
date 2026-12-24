@@ -1,0 +1,14 @@
+schema = 1
+id = "quota"
+name = "Usage Limits"
+version = "0.3.4"
+description = "Usage Limits tab for AI quotas, local models (with token/rate tracking) and system resources, plus widget-bar meters."
+icon = "gauge"
+host = "host.luau"
+window = "window.luau"
+styles = ["quota.css"]
+
+[[blocks]]
+id = "usage"
+title = "Usage Limits"
+icon = "gauge"

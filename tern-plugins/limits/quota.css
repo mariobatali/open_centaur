@@ -1,0 +1,48 @@
+/* Hold each pill still while its numbers change. */
+#widgetbar .wg[data-plugin='quota'] .wg-v {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The ring follows the pill's tone, not just its text. */
+#widgetbar .wg[data-plugin='quota'][data-tone='warn'] .wg-arc { stroke: var(--warn); }
+#widgetbar .wg[data-plugin='quota'][data-tone='error'] .wg-arc { stroke: var(--bad); }
+
+.sf-main[data-surface='plugin.quota.usage'] [data-role='usage-header'] {
+	padding: 6px 2px 2px;
+	align-items: center;
+	justify-content: space-between;
+}
+.sf-main[data-surface='plugin.quota.usage'] [data-role$='-actions'] {
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding-top: 4px;
+	overflow-wrap: anywhere;
+}
+.sf-main[data-surface='plugin.quota.usage'] .sf-button {
+	min-height: 44px;
+	min-width: 44px;
+}
+.sf-main[data-surface='plugin.quota.usage'] [data-role='usage-section'] {
+	padding: 10px 2px 2px;
+}
+.sf-main[data-surface='plugin.quota.usage'] [data-role='model-actions'] {
+	justify-content: space-between;
+}
+.sf-main[data-surface='plugin.quota.usage'] [data-role='model-actions'] > :first-child {
+	min-width: 0;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.sf-main[data-surface='plugin.quota.usage'] .sf-card-head.meta {
+	display: flex;
+	flex-wrap: wrap;
+	height: auto;
+	gap: 4px 8px;
+}
+.sf-main[data-surface='plugin.quota.usage'] .sf-card-meta {
+	white-space: normal;
+	overflow-wrap: anywhere;
+	font-variant-numeric: tabular-nums;
+}

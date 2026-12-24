@@ -1,0 +1,14 @@
+schema = 1
+id = "history"
+name = "Usage History"
+version = "0.1.0"
+description = "What Claude Code, Codex, Antigravity and OMP used over time: estimated API cost, tokens, sessions and models, kept past the 90 days other tools show."
+icon = "chart"
+host = "host.luau"
+window = "window.luau"
+styles = ["history.css"]
+
+[[blocks]]
+id = "usage"
+title = "Usage History"
+icon = "chart"

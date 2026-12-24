@@ -1,0 +1,14 @@
+schema = 1
+id = "inbox"
+name = "Session Manager"
+version = "0.2.0"
+description = "Session Manager: one-stop view of ongoing agents, context/tokens, and scheduling or auto-continuing quota-limited turns."
+icon = "inbox"
+host = "host.luau"
+window = "window.luau"
+styles = ["inbox.css"]
+
+[[blocks]]
+id = "inbox"
+title = "Sessions"
+icon = "inbox"

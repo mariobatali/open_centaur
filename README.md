@@ -44,6 +44,9 @@ What keeps them in step, whichever app they're in:
 - **`centaur wiki`**: optional lookup, lint and note-adding for a private Markdown wiki.
 - **`centaur sys1`**: optional local yes/no gate on a screenshot, using Ollama `gemma4:12b`, that abstains when unsure.
 
+## Tern plugins
+[`tern-plugins/`](./tern-plugins) has three pages for Tern on the desktop and phone: **Sessions** (every running agent, who needs you, and resuming a chat when its limit resets), **Usage Limits** (how much of each subscription is used) and **Usage History** (cost and tokens over weeks and months). They are optional, `bootstrap` doesn't touch them, and each is linked with one `tern plugin link`.
+
 ## What `bootstrap` touches
 | Target | What happens |
 |---|---|
@@ -111,6 +114,7 @@ uv run centaur sys1 --image screenshot.png --noul "Is the text legible?"
 - `core/FLOW.md`, `core/skills.json`: portable rules and the skill manifest
 - `skills/`: the five local skills (AMS, playtest rounds, workspace health)
 - `profiles/`: `example-windows` template and `linux-server` overlay
+- [`tern-plugins/`](./tern-plugins): the Sessions, Usage Limits and Usage History pages for Tern
 - `docs/`: [`ARCHITECTURE.md`](./docs/ARCHITECTURE.md), [`PLAYBOOK.md`](./docs/PLAYBOOK.md), [`WIKI.md`](./docs/WIKI.md), and the SVG figures
 - `tests/`: unit tests
 - `AGENTS.md` / `CLAUDE.md`: instructions for agents working on this repo

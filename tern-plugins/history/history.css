@@ -1,0 +1,95 @@
+/* Provider colours, the same in every range and filter. Codex takes the text ink, so it reads on light themes too. */
+.sf-main[data-surface='plugin.history.usage'] {
+	--h-codex: light-dark(#4a4c54, #e6e6e3);
+	--h-claude: #d97757;
+	--h-antigravity: light-dark(#7461c4, #8b7ad1);
+	--h-omp: light-dark(#1c8a82, #2fa89f);
+}
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-head'],
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-bar'] {
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-head'] { justify-content: space-between; }
+.sf-main[data-surface='plugin.history.usage'] .sf-tabs.seg { max-width: 100%; overflow-x: auto; }
+
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-total'] {
+	font-size: 34px;
+	line-height: 42px;
+	letter-spacing: -0.02em;
+}
+.sf-main[data-surface='plugin.history.usage'] [data-role^='history-chart'] { --ph: 200px; }
+
+/* Provider rows and the model list: colour dot, name over detail, amount over tokens. */
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-row'] {
+	align-items: center;
+	justify-content: space-between;
+	padding: 5px 0;
+	gap: 12px;
+}
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-row'] > :first-child { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-row'] > :last-child {
+	flex: none;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+	.sf-main[data-surface='plugin.history.usage'] .sf-tabs.seg { height: 40px; }
+	.sf-main[data-surface='plugin.history.usage'] .sf-tabs.seg .sf-tab { height: 36px; line-height: 36px; }
+	.sf-main[data-surface='plugin.history.usage'] .sf-button { min-height: 40px; }
+}
+
+/* The series colours, in host.luau's STACK order; one app alone keeps its own. The rows under the chart are its legend. */
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-chart'] {
+	--chart-c: var(--h-codex) !important;
+	--chart-2: var(--h-claude) !important;
+	--chart-3: var(--h-antigravity) !important;
+	--chart-4: var(--h-omp) !important;
+}
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-chart-codex'] { --chart-c: var(--h-codex) !important; }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-chart-claude'] { --chart-c: var(--h-claude) !important; }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-chart-antigravity'] { --chart-c: var(--h-antigravity) !important; }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-chart-omp'] { --chart-c: var(--h-omp) !important; }
+/* Tern pads each bar by a fixed 5px a side, which leaves a hairline at 90 days. */
+.sf-main[data-surface='plugin.history.usage'] [data-role^='history-chart'] .band { padding: 0 1px !important; gap: 0 !important; justify-content: center; }
+.sf-main[data-surface='plugin.history.usage'] [data-role^='history-chart'] .slot { flex: 1 1 100% !important; width: auto !important; max-width: 24px !important; }
+.sf-main[data-surface='plugin.history.usage'] [data-role^='history-chart'] .pc { margin: 0 10px; }
+.sf-main[data-surface='plugin.history.usage'] [data-role^='history-chart'] .lg { display: none; }
+.sf-main[data-surface='plugin.history.usage'] [data-role^='history-dot-']::before,
+.sf-main[data-surface='plugin.history.usage'] [data-role^='history-part-']::before {
+	content: '';
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 6px;
+	border-radius: 50%;
+	background: var(--dot);
+}
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-dot-codex'] { --dot: var(--h-codex); }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-dot-claude'] { --dot: var(--h-claude); }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-dot-antigravity'] { --dot: var(--h-antigravity); }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-dot-omp'] { --dot: var(--h-omp); }
+
+/* Cost by type: one ink in four strengths, since these are parts of one thing, not apps. */
+.sf-main[data-surface='plugin.history.usage'] {
+	--h-1: color-mix(in srgb, var(--t1) 58%, transparent);
+	--h-2: color-mix(in srgb, var(--t1) 34%, transparent);
+	--h-3: color-mix(in srgb, var(--t1) 76%, transparent);
+	--h-4: var(--t1);
+}
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-split'] .sf-mt-part:nth-child(1) { background: var(--h-1) !important; }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-part-1'] { --dot: var(--h-1); }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-split'] .sf-mt-part:nth-child(2) { background: var(--h-2) !important; }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-part-2'] { --dot: var(--h-2); }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-split'] .sf-mt-part:nth-child(3) { background: var(--h-3) !important; }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-part-3'] { --dot: var(--h-3); }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-split'] .sf-mt-part:nth-child(4) { background: var(--h-4) !important; }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-part-4'] { --dot: var(--h-4); }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-split'] .sf-mt-part + .sf-mt-part { box-shadow: -2px 0 0 var(--bg-4); }
+.sf-main[data-surface='plugin.history.usage'] [data-role='history-legend'] { flex-wrap: wrap; gap: 4px 18px; }
+
+/* Six totals: three across, two where it is narrow. */
+.sf-main[data-surface='plugin.history.usage'] .sf-stat { flex: 1 1 30%; min-width: 150px; max-width: 50%; }
+.sf-main[data-surface='plugin.history.usage'] .sf-stat-sub { white-space: normal; }

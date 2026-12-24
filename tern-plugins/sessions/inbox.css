@@ -1,0 +1,32 @@
+/* Session Manager: calm, readable tap targets for desktop and phone. */
+.sf-main[data-surface='plugin.inbox.inbox'] [data-role='inbox-summary'] {
+	padding: 6px 2px 2px;
+	align-items: center;
+	justify-content: space-between;
+}
+.sf-main[data-surface='plugin.inbox.inbox'] [data-role='quota-strip'] {
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 2px 2px 6px;
+}
+.sf-main[data-surface='plugin.inbox.inbox'] [data-role^='card-'] {
+	min-height: 48px;
+	cursor: pointer;
+}
+.sf-main[data-surface='plugin.inbox.inbox'] [data-role='card-waiting_input'] {
+	border-color: var(--warning);
+}
+.sf-main[data-surface='plugin.inbox.inbox'] [data-role='card-limited'] {
+	border-color: var(--error);
+}
+.sf-main[data-surface='plugin.inbox.inbox'] [data-role='session-actions'] {
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 0 2px 4px;
+	align-items: center;
+}
+.sf-main[data-surface='plugin.inbox.inbox'] [data-role='inbox-footer'] {
+	flex-wrap: wrap;
+	gap: 6px;
+	padding-top: 4px;
+}

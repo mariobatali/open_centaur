@@ -31,6 +31,7 @@ This repo is the single source of truth for the **Centaur Style** setup across *
 - `core/skills.json`: manifest for all 8 global skills.
 - `profiles/example-windows/`: generic Windows T3 Code profile template (keep personal profiles in gitignored `profiles.local/` or `$CENTAUR_PROFILES_DIR`).
 - `profiles/linux-server/`: headless Linux + OMP (`oh-my-pi`) overlay.
+- `tern-plugins/`: the `sessions`, `limits` and `history` plugins for Tern (Luau, Node). Not part of the Python package or `bootstrap`. They must stay free of private paths and projects: a private plugin adds its own cards and pages through files (see their READMEs).
 - `docs/`: `ARCHITECTURE.md`, `PLAYBOOK.md`, `WIKI.md`, and the SVG figures (`overview.svg` is the README's: keep it readable on a phone).
 
 ## Project memory
@@ -50,5 +51,7 @@ Keep check modes read-only and console diagnostics safe on legacy Windows encodi
 
 ```bash
 uv run python -m unittest discover -s tests -v
+node --test tern-plugins/history/history.test.mjs
+node tern-plugins/sessions/test.mjs   # needs luau on PATH or in LUAU
 uv run centaur check
 ```
