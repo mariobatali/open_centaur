@@ -8,7 +8,7 @@ local EVERY_S = 3 * 60 * 60
 local APPLY_MAX_S = 30 * 60
 
 local pages: { [any]: any } = {}
-local checking, failed = false, nil :: string?
+local checking = false
 
 local function get(key: string, kind: string): any
 	local ok, v = pcall(tern.kv.get, key)
@@ -31,8 +31,16 @@ local function render()
 	end
 end
 
-local function centaur(args: { string }, timeout_s: number, done: (string?, string?) -> ())
-	local ok, why = pcall(tern.process.run, { "centaur", "updates", table.unpack(args) },
+-- Through the owner's shell, as in a tab: Tern's own PATH can lack what the shell's startup file adds.
+local function shell(line: string): { string }
+	if tern.runtime.os == "windows" then
+		return { "pwsh", "-NoLogo", "-Command", line .. "; exit $LASTEXITCODE" }
+	end
+	return { tern.getenv("SHELL") or "/bin/sh", "-lc", line }
+end
+
+local function centaur(args: string, timeout_s: number, done: (string?, string?) -> ())
+	local ok, why = pcall(tern.process.run, shell("centaur updates " .. args),
 		{ cwd = tern.plugin.data, timeout_ms = timeout_s * 1000 }, function(r)
 			if r.status == 0 then
 				done(r.stdout, nil)
@@ -51,18 +59,17 @@ local function check(after: (() -> ())?)
 	end
 	checking = true
 	render()
-	centaur({ "--json" }, 90, function(out, why)
+	centaur("--json", 90, function(out, why)
 		checking = false
-		local ok, apps = pcall(tern.json.decode, out or "")
-		if out and ok and type(apps) == "table" then
-			failed = nil
+		local ok, apps = pcall(tern.json.decode, string.match(out or "", "%[{.*}%]") or "") -- a startup file may print too
+		local good = out and ok and type(apps) == "table"
+		if good then
 			set("apps", apps)
-		else
-			failed = why or "the answer couldn't be read"
 		end
+		set("failed", if good then nil else why or "the answer couldn't be read")
 		set("checked", os.time())
 		render()
-		if after and not failed then
+		if after and good then
 			after()
 		end
 	end)
@@ -74,9 +81,9 @@ local function apply(ids: { string })
 	end
 	set("applying", os.time())
 	render()
-	local args = { "--apply" }
+	local args = "--apply"
 	for _, id in ids do
-		table.insert(args, id)
+		args ..= " " .. string.gsub(id, "%W", "")
 	end
 	centaur(args, APPLY_MAX_S, function(out, why)
 		set("applying", nil)
@@ -122,6 +129,7 @@ local function view(): any
 			}),
 		}),
 	}
+	local failed = get("failed", "string")
 	if failed then
 		table.insert(kids, ui.card("Couldn't check", { ui.text(failed) }, { key = "failed", tone = "error" }))
 	end

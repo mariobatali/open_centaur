@@ -13,6 +13,7 @@ This repo is the single source of truth for the **Centaur Style** setup across *
   - `board.py` + `agents.py`: `centaur status`, worked out on each call from git, the round's checklist, and what T3, OMP and an `agents_command` probe (Tern) already save. Never writes, takes no git locks, and an app that can't be read costs one line.
   - `brief.py`: `centaur brief`, the board plus other agents' recent `NOTES` and the wiki's notes on a topic. `--delegate` prints only the lines for a delegate's brief.
   - `chats.py`: `centaur chats` and `centaur chat`, every app's saved chats read from its own files, and the handoff made from one. Only the workspace's chats, never thinking or tool output. Every text goes through `clean` before it is cut. A new app needs a lister and a reader.
+  - `updates.py`: `centaur updates`, what is behind and which tools may be updated while they run. The `updates` plugin only draws it.
   - `machine.py`: the profile's optional `machine.json` (repos, active branches, push policy, `quota_command`, `agents_command`) and the `GENERATED` blocks rendered from it.
   - `skills.py`: links 5 local + 3 upstream git skills from `core/skills.json` into every provider's skills folder.
   - `theme.py`: copies a profile's `theme/` into `~/.t3/userdata/themes`.
@@ -32,7 +33,7 @@ This repo is the single source of truth for the **Centaur Style** setup across *
 - `core/skills.json`: manifest for all 8 global skills.
 - `profiles/example-windows/`: generic Windows T3 Code profile template (keep personal profiles in gitignored `profiles.local/` or `$CENTAUR_PROFILES_DIR`).
 - `profiles/linux-server/`: headless Linux + OMP (`oh-my-pi`) overlay.
-- `tern-plugins/`: the `sessions`, `limits` and `history` plugins for Tern (Luau, Node). Not part of the Python package or `bootstrap`. They must stay free of private paths and projects: a private plugin adds its own cards and pages through files (see their READMEs).
+- `tern-plugins/`: the `sessions`, `limits`, `history` and `updates` plugins for Tern (Luau, Node). Not part of the Python package or `bootstrap`. They must stay free of private paths and projects: a private plugin adds its own cards and pages through files (see their READMEs).
 - `docs/`: `ARCHITECTURE.md`, `PLAYBOOK.md`, `WIKI.md`, and the SVG figures (`overview.svg` is the README's: keep it readable on a phone).
 
 ## Project memory
