@@ -443,6 +443,21 @@ class HandoffTests(Home):
         self.assertIn("- Bash: cut trailer.mp4", text)
         self.assertTrue(text.endswith("see the end of what was done."), text[-200:])
 
+    def test_the_call_that_hands_a_chat_over_is_not_unfinished_work(self):
+        call = ("assistant", [{"type": "tool_use", "id": "h", "name": "mcp__x__chat_handoff", "input": {"to": "astra", "note": "we chose blue"}}])
+        self.claude(extra=[("user", "continue this in gpt"), call])
+        text = self.text()
+        self.assertIn("continue this in gpt", text)
+        for part in ("stopped before", "chat_handoff", "we chose blue"):
+            self.assertNotIn(part, text)
+        for name, given in (("exec", {"input": 'await tools.mcp__tern_orchestrator__chat_handoff({to:"neon"})'}), ("call_mcp_tool", {"ServerName": "tern", "ToolName": "chat_handoff"})):
+            self.claude(extra=[("user", "go on"), ("assistant", [{"type": "tool_use", "id": "h", "name": name, "input": given}])])
+            self.assertNotIn("stopped before", self.text())
+        self.claude(extra=[("user", "test it"), ("assistant", [{"type": "tool_use", "id": "b", "name": "Bash", "input": {"command": "pytest -k chat_handoff"}}])])
+        self.assertIn("stopped before", self.text())
+        self.claude(extra=[("user", "continue this in gpt"), call, ("user", "no, stay here"), ("assistant", [{"type": "tool_use", "id": "b", "name": "Bash", "input": {"command": "make"}}])])
+        self.assertIn("stopped before", self.text())
+
     def test_a_long_chat_keeps_its_summary_the_owners_words_and_the_end(self):
         many = [e for n in range(120) for e in (("user", f"wish {n} " + "w" * 150), ("assistant", [{"type": "text", "text": f"answer {n} " + "a" * 3000}]))]
         self.claude(extra=[("user", "SUMMARY of it all", {"isCompactSummary": True}), *many])

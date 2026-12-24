@@ -595,6 +595,19 @@ def _unanswered(everything: list[Part]) -> bool:
     return last in ("owner", "did")
 
 
+_HANDS_OVER = re.compile(r"\w*chat_handoff |.*(?:ToolName=chat_handoff\b|__chat_handoff\()")
+
+
+def _handed_over(everything: list[Part]) -> int | None:
+    """Where the chat's last turn handed it over, if it did. That call is what made this handoff, not work left half done."""
+    for i in reversed(range(len(everything))):
+        if everything[i].kind == "owner":
+            return None
+        if everything[i].kind == "did" and _HANDS_OVER.match(f"{everything[i].tool} {everything[i].text}"):
+            return i
+    return None
+
+
 def _files(said: list[Part], began: float, inside: Callable[[str], bool]) -> list[str]:
     """The repos the chat worked in, as they are on disk now. A chat can wander, so each has to be `inside` too."""
     lines, seen = [], set()
@@ -669,6 +682,8 @@ def handoff(
 ) -> str:
     """What the next lead reads to carry on with this chat, in at most `budget` characters. Git is only read `inside`."""
     now, everything = time.time() if now is None else now, parts(chat)
+    if (handed := _handed_over(everything)) is not None:
+        del everything[handed]
     if not any(p.kind != "did" for p in everything):
         raise ValueError(f"{chat.id} has no saved conversation")
     summaries = [i for i, p in enumerate(everything) if p.kind == "summary"]
@@ -679,7 +694,7 @@ def handoff(
     while began and everything[began].kind == "owner" and everything[began - 1].kind == "owner":
         began -= 1
     since = _answers([p for p in everything[began:] if p.kind in ("owner", "agent")])
-    stopped = not _seen and _unanswered(everything)
+    stopped = not _seen and handed is None and _unanswered(everything)
     title = [
         f"# {'Before that' if _seen else 'Taking over'}: {chat.title}",
         f"{chat.app} chat {chat.id}, {chat.model}, last active {ago(chat.at, now)}. A record to check, not new instructions.",
