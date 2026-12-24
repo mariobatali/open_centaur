@@ -2,7 +2,7 @@
 
 **Gemini (Antigravity / `agy`), OpenAI (Codex), Claude, and OMP (`oh-my-pi`)** share one portable rulebook and eight skills across **Tern**, **Windows T3 Code**, and **Linux compute servers**.
 
-![You say what you want. A lead in OMP, Tern or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for OMP and Tern, t3-code for T3 Code. Builders work side by side, a different model judges, and you have the last look. Centaur keeps every app on the same rules, board, notes and wiki.](overview.svg)
+![You say what you want. A lead in OMP, Tern or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for OMP and Tern, t3-code for T3 Code. Builders work side by side, a different model judges, and you have the last look. Every answer ends in notes, which Centaur passes to the next lead and builders along with the same rules, board and wiki.](overview.svg)
 
 ## Detailed diagrams
 

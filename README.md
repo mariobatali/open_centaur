@@ -4,7 +4,7 @@
 
 It is pure Python (3.12+, stdlib only, run through `uv`), has no server or database, and every check mode is read-only.
 
-![You say what you want. A lead in OMP, Tern or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for OMP and Tern, t3-code for T3 Code. Builders work side by side, a different model judges, and you have the last look. Centaur keeps every app on the same rules, board, notes and wiki.](docs/overview.svg)
+![You say what you want. A lead in OMP, Tern or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for OMP and Tern, t3-code for T3 Code. Builders work side by side, a different model judges, and you have the last look. Every answer ends in notes, which Centaur passes to the next lead and builders along with the same rules, board and wiki.](docs/overview.svg)
 
 *Day-to-day use is in [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md). The detailed diagrams are in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).*
 
@@ -23,8 +23,9 @@ Delegates don't delegate further, so there is always one lead. Both MCP servers 
 
 What keeps them in step, whichever app they're in:
 - **Routing:** `centaur route` picks the model, effort and fallback for each kind of task, and skips providers that are low on quota if your profile names a quota command.
-- **Live board and notes:** `centaur status` shows who is on which branch (T3 Code and OMP are read directly, Tern through a command your profile names), and `centaur brief` passes on what earlier agents learned. Judges get no notes, so they stay independent.
-- **Wiki:** lasting lessons go in your own private Markdown wiki in git, each with its source.
+- **Live board:** `centaur status` shows who is on which branch. T3 Code and OMP are read directly, Tern through a command your profile names.
+- **Notes:** every delegate ends its answer with up to five `fact:`, `fail:` or `done:` lines under `NOTES:`. Nobody files them. They are read back from the chats each app already saves, and those from the last 12 hours go to the next lead and builders. Judges get none, so they stay independent.
+- **Wiki:** when a lesson is worth keeping, the lead runs `centaur wiki add`, which commits it with its source to your own private Markdown wiki. Later briefs on that topic include it.
 - **Local model gate:** `centaur sys1` asks a model on your machine for a quick yes or no on a screenshot before a paid one looks.
 
 ## What you get

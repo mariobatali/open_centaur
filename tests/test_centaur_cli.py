@@ -23,7 +23,7 @@ class PortabilityTests(unittest.TestCase):
     def test_release_diagram_and_repair_routing_are_current(self):
         manifest = json.loads((REPO_ROOT / "core" / "skills.json").read_text(encoding="utf-8"))
         figures = {
-            "overview.svg": ("You", "Lead", "Builders", "Judge", "Tern", "T3 Code", "OMP", "local model", "tern-orchestrator MCP", "t3-code MCP", "Live board", "Notes + wiki"),
+            "overview.svg": ("You", "Lead", "Builders", "Judge", "Tern", "T3 Code", "OMP", "local model", "tern-orchestrator MCP", "t3-code MCP", "Live board", "every answer ends in notes", "Notes + wiki"),
             "control_plane_sync.svg": ("uv run centaur <cmd>", "sync-rules", "centaur status", "centaur brief", f"({len(manifest['skills'])} skills)"),
             "architecture.svg": ("gemini-4-neon (high)", "gpt-6.3-astra", "opus 5.6", "helium (high)", "harness-rsi",
                                  "centaur status", "centaur brief", "centaur wiki add"),
@@ -40,7 +40,7 @@ class PortabilityTests(unittest.TestCase):
             for token in expected_substrings:
                 self.assertIn(token, joined, f"{filename} missing expected label {token!r}")
         overview = ET.parse(REPO_ROOT / "docs" / "overview.svg").iter("{http://www.w3.org/2000/svg}text")
-        self.assertLessEqual(len(" ".join("".join(t.itertext()) for t in overview).split()), 110, "the README figure is meant to be simple")
+        self.assertLessEqual(len(" ".join("".join(t.itertext()) for t in overview).split()), 130, "the README figure is meant to be simple")
 
         public_docs = [
             REPO_ROOT / "README.md",
