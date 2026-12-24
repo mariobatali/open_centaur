@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
-from centaur_style import bootstrap, cli, fsutil, paths, routing, rules, skills
+from centaur_style import bootstrap, cli, fsutil, paths, route_text, routes, routing, rules, skills
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -325,9 +325,9 @@ class RoutingTests(unittest.TestCase):
         self.addCleanup(live.stop)
 
     def test_routes_registry_valid_and_in_sync_with_flow(self):
-        data = routing.load_routes(REPO_ROOT)
+        data = routes.load_routes(REPO_ROOT)
         self.assertFalse(
-            routing.sync_flow_routes(REPO_ROOT, check=True),
+            route_text.sync_flow_routes(REPO_ROOT, check=True),
             "core/FLOW.md routes table drifted from core/routes.toml; run `uv run centaur sync-rules`",
         )
         size = (REPO_ROOT / "core" / "FLOW.md").stat().st_size
@@ -341,7 +341,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_decisive_counterfactual_capability_and_exhaustion_fallback(self):
         # Astra's counterfactual: replace astra with a model lacking 'medium', exhaust opus, replay 100 builds.
-        data = routing.load_routes(REPO_ROOT)
+        data = routes.load_routes(REPO_ROOT)
         mutated = json.loads(json.dumps(data))
         mutated["slots"]["astra"]["model"] = "gpt-7-nomedium"
         mutated["slots"]["astra"]["efforts"] = ["low", "high"]
@@ -397,11 +397,11 @@ class RoutingTests(unittest.TestCase):
             self.assertEqual(routing.resolve_route("scan", runtime="t3", unavailable=(out,))["slot"], "astra")
         # Pinning a slot back to the retired release is refused in either runtime.
         for table in ("tern", "t3"):
-            old = json.loads(json.dumps(routing.load_routes(REPO_ROOT)))
+            old = json.loads(json.dumps(routes.load_routes(REPO_ROOT)))
             slot = old["slots"]["opus"] if table == "tern" else old["slots"]["opus"]["t3"]
             slot["model"] = "claude-opus-5-5"
             with self.assertRaises(ValueError):
-                routing.validate_routes(old)
+                routes.validate_routes(old)
 
     def test_cli_route_json(self):
         buf = io.StringIO()
@@ -481,20 +481,20 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(t3_confirm["provider"], "codex")
 
         # Validation rejects retired model in t3 table, partial t3 tables, empty service_tier_key, and unknown runtime
-        bad = json.loads(json.dumps(routing.load_routes(REPO_ROOT)))
+        bad = json.loads(json.dumps(routes.load_routes(REPO_ROOT)))
         bad["slots"]["helium"]["t3"]["model"] = "gemini-4-hydrogen"
         with self.assertRaises(ValueError):
-            routing.validate_routes(bad)
+            routes.validate_routes(bad)
 
-        partial = json.loads(json.dumps(routing.load_routes(REPO_ROOT)))
+        partial = json.loads(json.dumps(routes.load_routes(REPO_ROOT)))
         del partial["slots"]["helium"]["t3"]
         with self.assertRaises(ValueError):
-            routing.validate_routes(partial)
+            routes.validate_routes(partial)
 
-        empty_tier = json.loads(json.dumps(routing.load_routes(REPO_ROOT)))
+        empty_tier = json.loads(json.dumps(routes.load_routes(REPO_ROOT)))
         empty_tier["slots"]["astra"]["t3"]["service_tier_key"] = ""
         with self.assertRaises(ValueError):
-            routing.validate_routes(empty_tier)
+            routes.validate_routes(empty_tier)
 
         with self.assertRaises(ValueError):
             routing.resolve_route("plan", runtime="unknown")

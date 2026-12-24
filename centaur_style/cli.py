@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from centaur_style import __version__, bootstrap, machine, paths, playtest, quota, routing, rules, skills, sys1, wiki
+from centaur_style import __version__, bootstrap, machine, paths, playtest, quota, route_text, routes, routing, rules, skills, sys1, wiki
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -58,7 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_route = sub.add_parser("route", help="Resolve deterministic delegate args for a task from core/routes.toml")
     p_route.add_argument("task", help="Task key (quick, scan, plan, build, complex, debate, eyecheck, judge_static, judge_test, verdict)")
-    p_route.add_argument("--runtime", choices=routing.SUPPORTED_RUNTIMES, default="tern", help="Target orchestration protocol (default: tern; use t3 for T3 Code delegate_task)")
+    p_route.add_argument("--runtime", choices=routes.SUPPORTED_RUNTIMES, default="tern", help="Target orchestration protocol (default: tern; use t3 for T3 Code delegate_task)")
     p_route.add_argument("--author", help="Author family to exclude for cross-family judge (gemini, openai, anthropic)")
     p_route.add_argument("--unavailable", default="", help="Comma-separated unavailable slots/providers/families/models (e.g. opus,astra,codex,claudeAgent)")
     p_route.add_argument("--effort", help="Explicit effort override (checked against slot capabilities and confirm gates)")
@@ -122,7 +122,7 @@ def _dispatch(argv: list[str]) -> int:
             slices=args.slices,
             quota=None if args.no_quota else _live_quota(),
         )
-        print(routing.format_cli_route(res, as_json=args.json))
+        print(route_text.format_cli_route(res, as_json=args.json))
         return 0 if res["status"] in {"ok", "direct"} else 2
     if args.command == "wiki":
         root = args.root or wiki.configured_root(paths.get_profile_dir(paths.detect_profile(args.profile)))

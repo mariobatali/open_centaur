@@ -84,7 +84,7 @@ uv run centaur sys1 --image screenshot.png --noul "Is the text legible?"
 ## Repository layout
 - `centaur_style/`: Python package behind the `centaur` CLI (module map in [`AGENTS.md`](./AGENTS.md))
 - `core/FLOW.md`, `core/skills.json`: portable rules and the skill manifest
-- `skills/`: the four local skills (AMS + workspace health)
+- `skills/`: the five local skills (AMS, playtest rounds, workspace health)
 - `profiles/`: `example-windows` template and `linux-server` overlay
 - `docs/`: [`ARCHITECTURE.md`](./docs/ARCHITECTURE.md), [`PLAYBOOK.md`](./docs/PLAYBOOK.md), [`WIKI.md`](./docs/WIKI.md), and the two SVG figures
 - `tests/`: unit tests
@@ -99,6 +99,7 @@ uv run centaur check
 The tests also block personal home-directory paths from shipping in the rules, overlays, and figures, and keep `core/FLOW.md` under 10 KB.
 
 ## Changelog
+- **1.7.0**: Shorter rules: what a delegate needs comes first, the rest is marked for leads. Delegates end with `NOTES:` lines that leads pass on, except to judges and isolated explorers. `ams-judge` reads the diff first and runs the tests once. `centaur wiki` finds a page from every repo named in its source. `routing.py` split into `routes.py`, `routing.py` and `route_text.py` with identical output.
 - **1.6.0**: `centaur playtest new|check` and the `playtest-round` skill.
 - **1.5.0**: One source for changing facts. `centaur route` checks live quota through a probe your profile names, needs more headroom for long jobs, and `--slices N` puts parallel builders on different providers. Profiles can add `machine.json` (repos, active branches, push policy, generated blocks) and `overlay.<tool>.md`. OMP extensions get the panel as `~/.omp/agent/centaur-panel.json`. Shared rules are shorter, and delegates are told not to delegate.
 - **1.4.2**: Claude moves to 5.6 with exact model IDs in both runtimes (the CLI's `opus` alias still resolved to 5.5). New `sonnet` slot leads `scan`.

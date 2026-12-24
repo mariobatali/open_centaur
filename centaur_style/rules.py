@@ -19,7 +19,8 @@ from centaur_style.paths import (
     omp_installed,
 )
 from centaur_style.report import Audit, status
-from centaur_style.routing import load_routes, panel, sync_flow_routes
+from centaur_style.route_text import sync_flow_routes
+from centaur_style.routes import load_routes, panel
 
 MARKER = "CENTAUR"
 # Older installs wrote these names; they are still recognized and replaced in place.

@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from centaur_style import cli, machine, quota, routing, rules
+from centaur_style import cli, machine, quota, route_text, routes, routing, rules
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -30,7 +30,7 @@ class QuotaRoutingTests(unittest.TestCase):
         self.assertEqual(res["skipped"], {"claude": "weekly limit"})
 
     def test_long_jobs_need_more_headroom_than_short_ones(self):
-        limit = routing.load_routes(REPO_ROOT)["tasks"]["build"]["session_max"]
+        limit = routes.load_routes(REPO_ROOT)["tasks"]["build"]["session_max"]
         # Just past the build limit: enough left for a scan, not for a build that may run half an hour.
         low = fleet(codex=reading(session=limit + 1), claude=reading(session=limit + 1))
         self.assertEqual(routing.resolve_route("scan", quota=low)["slot"], "sonnet")
@@ -43,10 +43,10 @@ class QuotaRoutingTests(unittest.TestCase):
         self.assertEqual(routing.resolve_route("build", quota=fleet(codex=reading(week=98)))["slot"], "opus")
 
     def test_when_everyone_is_low_the_best_option_runs_with_a_warning(self):
-        limit = routing.load_routes(REPO_ROOT)["tasks"]["build"]["session_max"]
+        limit = routes.load_routes(REPO_ROOT)["tasks"]["build"]["session_max"]
         res = routing.resolve_route("build", quota={p: reading(session=limit) for p in ("claude", "codex", "agy")})
         self.assertEqual((res["status"], res["slot"], res["low_headroom"]), ("ok", "astra", True))
-        self.assertIn("low headroom", routing.format_cli_route(res))
+        self.assertIn("low headroom", route_text.format_cli_route(res))
         dry = {p: reading(session=99) for p in ("claude", "codex", "agy")}
         self.assertEqual(routing.resolve_route("build", quota=dry)["status"], "blocked")
 
@@ -63,7 +63,7 @@ class QuotaRoutingTests(unittest.TestCase):
         providers = [s["target"]["providerInstanceId"] for s in res["slices"]]
         self.assertEqual(providers, ["codex", "claudeAgent", "antigravity"])
         self.assertEqual(res["unplaced"], 2)
-        self.assertIn("2 more: run after", routing.format_cli_route(res))
+        self.assertIn("2 more: run after", route_text.format_cli_route(res))
         fewer = routing.resolve_route("build", slices=3, quota=fleet(codex=reading(available=False, problem="out")))
         self.assertEqual([s["provider"] for s in fewer["slices"]], ["claude", "agy"])
         self.assertEqual(fewer["unplaced"], 1)
@@ -80,10 +80,10 @@ class QuotaRoutingTests(unittest.TestCase):
 
     def test_limits_must_be_percentages(self):
         for where in ("quota", "build"):
-            data = json.loads(json.dumps(routing.load_routes(REPO_ROOT)))
+            data = json.loads(json.dumps(routes.load_routes(REPO_ROOT)))
             (data["quota"] if where == "quota" else data["tasks"]["build"])["session_max"] = 0
             with self.assertRaises(ValueError):
-                routing.validate_routes(data)
+                routes.validate_routes(data)
 
 
 class QuotaProbeTests(unittest.TestCase):
@@ -182,7 +182,7 @@ class MachineTests(unittest.TestCase):
             self.assertNotIn("Only for OMP.", claude)
             self.assertIn("Shared overlay.", claude)
             shared = json.loads((home / ".omp" / "agent" / "centaur-panel.json").read_text(encoding="utf-8"))
-            self.assertEqual(shared, routing.panel(routing.load_routes(REPO_ROOT)))
+            self.assertEqual(shared, routes.panel(routes.load_routes(REPO_ROOT)))
 
     def test_a_model_change_reaches_every_generated_file(self):
         with tempfile.TemporaryDirectory() as tmp:

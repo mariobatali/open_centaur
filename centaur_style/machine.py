@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from centaur_style.paths import join_rel
-from centaur_style.routing import parse_ref
+from centaur_style.routes import parse_ref
 
 PUSH_POLICIES = ("auto", "ask", "never")
 BLOCK = re.compile(

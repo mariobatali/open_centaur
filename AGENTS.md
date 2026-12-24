@@ -8,7 +8,8 @@ This repo is the single source of truth for the **Centaur Style** setup across *
   - `fsutil.py`: the only place that touches links: symlink/junction detection, non-recursive unlink, directory links, atomic text writes.
   - `report.py`: `status()` lines and `Audit`, the one check-vs-install policy (check records drift, install raises).
   - `rules.py`: composes `core/FLOW.md` + `<profile>/overlay.md` (+ `overlay.<claude|gemini|codex|omp>.md` for that tool only) into a `CENTAUR` marker block for `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`, and `~/.omp/agent/AGENTS.md` (when OMP is installed). Legacy `T3_FLOW` / `CENTAUR_T3` blocks are replaced in place.
-  - `routing.py` + `quota.py`: resolve a task to a dispatch from `core/routes.toml`, skipping providers whose live quota is too low (`[quota]` and per-task `session_max`), and placing `--slices` on different providers. A broken probe never blocks a route.
+  - `routes.py`: loads and checks `core/routes.toml` (models, tasks). `route_text.py`: the table in `FLOW.md` and what `centaur route` prints.
+  - `routing.py` + `quota.py`: resolve a task to a dispatch, skipping providers whose live quota is too low (`[quota]` and per-task `session_max`), and placing `--slices` on different providers. A broken probe never blocks a route.
   - `machine.py`: the profile's optional `machine.json` (repos, active branches, push policy, `quota_command`) and the `GENERATED` blocks rendered from it.
   - `skills.py`: links 5 local + 3 upstream git skills from `core/skills.json` into every provider's skills folder.
   - `theme.py`: copies a profile's `theme/` into `~/.t3/userdata/themes`.
