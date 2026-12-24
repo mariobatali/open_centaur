@@ -3,7 +3,8 @@
 T3 Code and OMP are read directly. Tern, or any other app, is asked through `agents_command` in the
 profile's machine.json. It prints one JSON object, times in Unix seconds:
     {"agents": [{"app": "Tern", "name": "fix the board", "model": "opus", "folder": "C:/x", "state": "working", "at": 1}],
-     "notes": [{"app": "Tern", "author": "codex-1a2b3c", "kind": "fact", "text": "...", "folder": "C:/x", "at": 1}]}
+     "notes": [{"app": "Tern", "author": "codex-1a2b3c", "kind": "fact", "text": "...", "folder": "C:/x", "at": 1}],
+     "sessions": ["0b1c..."]}  # optional: the apps' own ids of delegates' chats, which `centaur chats` leaves out
 An app that can't be read costs one line in `unread`, never the command.
 """
 
@@ -251,6 +252,14 @@ def _probe(command: list[str] | None, cwd: Path, inside: Callable[[str], bool], 
                 unreadable += 1
     if unreadable:
         raise ValueError(f"{unreadable} of its entries")
+
+
+def delegate_sessions(command: list[str] | None, cwd: Path) -> list[str]:
+    """The app's own ids of delegates' chats, or none if the probe can't say."""
+    try:
+        return [str(s) for s in json.loads(run_probe(command, cwd, PROBE_SECONDS) or "{}").get("sessions") or ()] if command else []
+    except BAD_DATA:
+        return []
 
 
 def _probed_agent(row: dict[str, Any]) -> Agent:

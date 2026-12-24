@@ -12,7 +12,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from centaur_style import __version__, agents, board, bootstrap, brief, machine, paths, playtest, quota, route_text, routes, routing, rules, skills, sys1, wiki
+from centaur_style import __version__, agents, board, bootstrap, brief, chats, machine, paths, playtest, quota, route_text, routes, routing, rules, skills, sys1, wiki
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -46,6 +46,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_brief.add_argument("--repo", help="Name in machine.json or a folder (default: the current repo)")
     p_brief.add_argument("--delegate", action="store_true", help="Only the lines to end a delegate's brief with, if any: recent notes on the repo and the wiki's on the task. Not for judges")
     p_brief.add_argument("--skip", action="append", default=[], metavar="APP", help="Leave out one app's agents and notes (Tern, T3 or OMP)")
+
+    p_chats = sub.add_parser("chats", help="List the owner's chats in any app, to pick one up in another")
+    p_chats.add_argument("repo", nargs="?", help="Only chats in this repo (a name in machine.json, or a folder)")
+    p_chats.add_argument("--find", default="", metavar="WORDS", help="Only chats with these words in the title")
+    p_chats.add_argument("--saying", default="", metavar="TEXT", help="Only chats that just said or ran this, word for word")
+    p_chats.add_argument("--days", type=float, default=chats.DAYS, help="How far back to look (default: %(default)s)")
+    p_chats.add_argument("--json", action="store_true")
+    p_chat = sub.add_parser("chat", help="What a new lead needs to carry on with a chat: files, summary, conversation, work done")
+    p_chat.add_argument("which", help="An id from `centaur chats`, words from its title, or `last` (the latest other chat)")
+    p_chat.add_argument("--find", default="", metavar="WORDS", help="Search the whole chat instead")
+    p_chat.add_argument("--max", type=int, default=chats.BUDGET, metavar="CHARS", help="Room for the handoff (default: %(default)s)")
 
     p_wiki = sub.add_parser("wiki", help="Read, check or add to a private Markdown wiki")
     actions = p_wiki.add_subparsers(dest="action", required=True)
@@ -155,6 +166,20 @@ def _brief(topic: str, wanted: str | None, delegate: bool, skip: list[str]) -> N
     print(brief.for_lead(board.read(repo, found), found, wiki.brief(pages, repo.name.lower(), text, repos=repos) if pages else ""))
 
 
+def _chats(wanted: str | None, days: float) -> chats.Listed:
+    """Chats inside the workspace, or in one repo and its worktrees. Never from anywhere else on the machine."""
+    facts, root = _where()
+    top = agents.same_folder(str(root))
+    repo = board.locate(wanted, facts, root, Path.cwd()) if wanted else None
+
+    def inside(folder: str) -> bool:
+        if repo:
+            return repo.tree_of(folder) is not None
+        return agents.same_folder(folder) == top or agents.same_folder(folder).startswith(top + os.sep)
+
+    return chats.find(inside, days=days, not_chats=agents.delegate_sessions((facts or {}).get("agents_command"), root))
+
+
 def _live_quota() -> dict | None:
     """Quota for routing. Any problem here only costs the check, never the route."""
     try:
@@ -231,6 +256,19 @@ def _dispatch(argv: list[str]) -> int:
         return 0
     if args.command == "brief":
         _brief(args.topic, args.repo, args.delegate, args.skip)
+        return 0
+    if args.command == "chats":
+        found, mine = _chats(args.repo, args.days), chats.own_key()
+        listed = [c for c in found.chats if all(w in c.title.lower() for w in args.find.lower().split()) and (not args.saying or chats.holds(c, args.saying))]
+        if args.json:
+            print(json.dumps([{"id": c.id, "app": c.app, "title": c.title, "model": c.model, "folder": c.folder, "at": c.at, "mine": c.key == mine} for c in listed]))
+        else:
+            print("\n".join([chats.line(c, mine=mine) for c in listed[:30]] + found.unread) or "no chats found")
+        return 0
+    if args.command == "chat":
+        found, mine = _chats(None, 90).chats, chats.own_key()
+        chat = chats.pick([c for c in found if args.which.lower() != "last" or c.key != mine], args.which)
+        print(chats.search(chat, args.find) if args.find else chats.handoff(chat, found, budget=max(4000, args.max)))
         return 0
     if args.command == "playtest":
         repo = playtest.repo_root(args.repo or Path.cwd())
