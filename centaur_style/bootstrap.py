@@ -5,8 +5,8 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from centaur_style import rules, skills, theme, wiki
-from centaur_style.paths import detect_profile, get_home, get_profile_dir, get_repo_root
+from centaur_style import board, machine, rules, skills, theme, wiki
+from centaur_style.paths import detect_profile, get_home, get_profile_dir, get_repo_root, get_workspace_root
 from centaur_style.sys1 import ollama_available
 
 
@@ -44,7 +44,7 @@ def run_bootstrap(
         wiki_root = wiki.configured_root(prof_dir)
         if wiki_root is not None:
             _step("Private Markdown wiki")
-            if wiki.lint(wiki_root):
+            if wiki.lint(wiki_root, board.folders(machine.load_machine(prof_dir), get_workspace_root(r_root))):
                 issues.append("wiki needs review")
     except (OSError, ValueError) as exc:
         print(f"INVALID   {exc}")

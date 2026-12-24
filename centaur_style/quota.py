@@ -39,7 +39,7 @@ def _percent(value: Any) -> float | None:
     return number if math.isfinite(number) and 0 <= number <= 100 else None
 
 
-def _run(command: list[str], cwd: Path, timeout: float) -> str | None:
+def run_probe(command: list[str], cwd: Path, timeout: float) -> str | None:
     """The probe's stdout, or None if it fails. The timeout covers everything the probe started.
 
     Output goes to a file, not a pipe: a grandchild that inherits a pipe can hold it open long
@@ -93,7 +93,7 @@ def read_quota(command: list[str] | None, cwd: Path, *, now: float | None = None
     except (OSError, ValueError, KeyError, TypeError, OverflowError):
         pass
     try:
-        printed = _run(command, cwd, TIMEOUT_SECONDS)
+        printed = run_probe(command, cwd, TIMEOUT_SECONDS)
         data = _clean(json.loads(printed)) if printed is not None else None
     except (OSError, ValueError, RecursionError):
         return None

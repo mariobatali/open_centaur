@@ -10,11 +10,13 @@ This repo is the single source of truth for the **Centaur Style** setup across *
   - `rules.py`: composes `core/FLOW.md` + `<profile>/overlay.md` (+ `overlay.<claude|gemini|codex|omp>.md` for that tool only) into a `CENTAUR` marker block for `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`, and `~/.omp/agent/AGENTS.md` (when OMP is installed). Legacy `T3_FLOW` / `CENTAUR_T3` blocks are replaced in place.
   - `routes.py`: loads and checks `core/routes.toml` (models, tasks). `route_text.py`: the table in `FLOW.md` and what `centaur route` prints.
   - `routing.py` + `quota.py`: resolve a task to a dispatch, skipping providers whose live quota is too low (`[quota]` and per-task `session_max`), and placing `--slices` on different providers. A broken probe never blocks a route.
-  - `machine.py`: the profile's optional `machine.json` (repos, active branches, push policy, `quota_command`) and the `GENERATED` blocks rendered from it.
+  - `board.py` + `agents.py`: `centaur status`, worked out on each call from git, the round's checklist, and what T3, OMP and an `agents_command` probe (Tern) already save. Never writes, takes no git locks, and an app that can't be read costs one line.
+  - `brief.py`: `centaur brief`, the board plus other agents' recent `NOTES` and the wiki's notes on a topic. `--delegate` prints only the lines for a delegate's brief.
+  - `machine.py`: the profile's optional `machine.json` (repos, active branches, push policy, `quota_command`, `agents_command`) and the `GENERATED` blocks rendered from it.
   - `skills.py`: links 5 local + 3 upstream git skills from `core/skills.json` into every provider's skills folder.
   - `theme.py`: copies a profile's `theme/` into `~/.t3/userdata/themes`.
   - `playtest.py`: `centaur playtest new|check`, the list behind the `playtest-round` skill. Checks read git, files and the test command, never an agent's claim.
-  - `wiki.py`: deterministic read-only Markdown lookup and lint. Keep private content and `wiki.path` in the external profile repo.
+  - `wiki.py`: deterministic Markdown lookup, lint (also names files, branches and commits that are gone) and `add`, the only command that writes to the wiki. Keep private content and `wiki.path` in the external profile repo.
   - `sys1.py`: local multimodal System-1 gate (`Noul`/`Choice`/`Score`, each owning its prompt and decision) on Ollama `gemma4:12b`.
   - `bootstrap.py`: runs prerequisites, wiki, rules, skills, theme in order; `--check` audits all and reports every issue.
   - `cli.py`: argument parsing and dispatch only.

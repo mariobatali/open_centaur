@@ -46,7 +46,7 @@ T3 Code (`centaur route <task> --runtime t3`): **`neon`**=`antigravity/gemini-4-
 - **Hard gates:** besides the Tern go below, ask first only for `astra` (`codex`) `xhigh`/`max`/`ultra` (even if requested), `astra` `priority` without headroom, 4+ delegates, or destructive/public actions.
 - **Neon quota:** no double-Neon. `helium` high does routine judging; `neon` high is for planning and 1 final verdict; ≤4–6 Neon turns/milestone.
 - **Briefs** stand alone: paths, goal, taste rules, verify command, counterfactual. Commit WIP before worktree delegates and base them on the active branch.
-- **Team notes:** put the `NOTES` of earlier delegates in the next brief (Tern adds them itself), but never in a judge's or an isolated explorer's.
+- **Team notes:** in T3 and OMP, end each brief with what `centaur brief --delegate "<its task>"` prints: earlier delegates' `NOTES` and the wiki's notes on that task, often nothing. Tern adds both itself. Never in a judge's or an isolated explorer's.
 - **Parallel:** split write slices with `centaur route build --slices N` (each gets its own provider). One concern per slice; every writer commits `wip:` at each working step.
 - **Failures:** after the 1st, retry once or go to `high` on the other partner. After 2 in one approach, backtrack: revert to the last clean commit, challenge a core assumption, and take the root cause to `neon` high, or to the header's Partner if `neon` is low on quota.
 - **Judging:** a fresh judge reads the raw diff, reruns decisive checks and tests ≥1 counterfactual (flipped condition/boundary). Never self-review; use every eligible cross-family judge (`≠ author`) before a fresh isolated same-model one. `access="read"` cannot run test suites: for `judge_test`, commit first and use `access="write", worktree=true`, or pass raw host test output.
@@ -81,7 +81,8 @@ Print it after `orchestrator_capabilities` (leaving out exhausted/unavailable pr
 
 ### Rounds and context
 - Commit approved rounds as `round N: <what changed>` (`t3/` or `tern/` worktrees). Push at milestones or when asked.
-- Catch up via `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern), `git log` and the private wiki. No `AGENT_HANDOFF` docs unless asked.
+- **Catch up** once before substantial work with `centaur brief "<keywords>"`: open branches, who is on each in any app, loose files, what agents just noted, and the wiki. If another agent is at work on your branch, ask the owner first. When asked what's going on or left, run `centaur status [repo]`. Details: `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern), `git log`. No `AGENT_HANDOFF` docs unless asked.
+- **Save a repeatable lesson** with `centaur wiki add "<lesson>" --source "<commit or test>"`. Skip routine chatter; hard rules go in the repo's `AGENTS.md`.
 - Suggest a fresh thread (5–10 line summary + commit hash) at ~15–20 Neon turns (~30 partner) or at milestones.
-- Durable rules and decisions go in git (+ private wiki) and `harness-rsi` ledgers; the optional OMP `sharpshooter` index is evidence only (git/checkout wins).
+- Code, `routes.toml` and git are the truth; wiki, notes and the optional OMP `sharpshooter` index are evidence to check. `harness-rsi` keeps its own ledgers.
 - Global skills: `ams-debate`, `ams-judge`, `harness-rsi`, `playtest-round`, `workspace-health`, `socratic-tutor`, `avoid-ai-writing`, `extract-taste`.

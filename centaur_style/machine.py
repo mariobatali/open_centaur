@@ -1,13 +1,17 @@
-"""Machine facts kept once in the profile's machine.json: repos, quota probe, generated blocks.
+"""Machine facts kept once in the profile's machine.json: repos, probes, generated blocks.
 
 {
   "quota_command": ["my-probe", "--json"],
+  "agents_command": ["my-other-probe", "--json"],
+  "closed_worktrees": ".closed_worktrees",
   "repos": [{"name": "app", "path": "app", "branch": "main", "push": "auto", "notes": "..."}],
   "generated": {"docs/MACHINE.md": "repos", "tools/conductor.md": "tern-rows"}
 }
 
 Paths are relative to the workspace root (the folder that holds this checkout).
 `push` says who may publish a repo: "auto" (private, back it up), "ask" (public) or "never".
+`agents_command` tells `centaur status` who is at work in apps it can't read itself (format: `agents.py`).
+Worktrees under `closed_worktrees` are finished, so the board only counts them.
 """
 
 from __future__ import annotations
@@ -46,9 +50,12 @@ def load_machine(profile_dir: Path | None) -> dict[str, Any] | None:
         if repo["name"] in seen:
             raise ValueError(f"{path}: repo {repo['name']!r} is listed twice")
         seen.add(repo["name"])
-    command = data.get("quota_command")
-    if command is not None and not (isinstance(command, list) and command and all(isinstance(c, str) for c in command)):
-        raise ValueError(f"{path}: quota_command must be a non-empty list of strings")
+    for key in ("quota_command", "agents_command"):
+        command = data.get(key)
+        if command is not None and not (isinstance(command, list) and command and all(isinstance(c, str) for c in command)):
+            raise ValueError(f"{path}: {key} must be a non-empty list of strings")
+    if not isinstance(data.get("closed_worktrees", ""), str):
+        raise ValueError(f"{path}: closed_worktrees must be a folder")
     for target, kind in (data.get("generated") or {}).items():
         if kind not in RENDERERS:
             raise ValueError(f"{path}: {target} asks for unknown block {kind!r}; use one of {sorted(RENDERERS)}")

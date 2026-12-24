@@ -153,6 +153,19 @@ def _rows(lines: list[str]) -> tuple[list[Item], list[str]]:
     return items, unreadable
 
 
+def started(text: str) -> float:
+    """When the round began. ValueError when this isn't one of our lists."""
+    _section(text, TABLE)
+    return datetime.fromisoformat(dict(_FIELD.findall(text)).get("Started", "").strip()).timestamp()
+
+
+def tally(text: str) -> dict[str, int]:
+    """How many notes the list says are where. Only what it says: `check` tests whether that holds."""
+    items, unreadable = _rows(_section(text, TABLE))
+    said = [item.state or "without a status" for item in items] + ["unreadable"] * len(unreadable)
+    return {state: said.count(state) for state in (*STATUSES, "without a status", "unreadable") if state in said}
+
+
 def _line_numbers(text: str) -> set[int]:
     """'2', '2-4' and '2, 5' as numbers."""
     found: set[int] = set()

@@ -19,7 +19,9 @@ It is pure Python (3.12+, stdlib only, run through `uv`), has no server or datab
   - `socratic-tutor` (Jane Street), `avoid-ai-writing` (Conor Bronsdon), `extract-taste` (ibelick).
 - **Machine profiles**: a small overlay per machine (Windows T3 Code, Linux + OMP) appended to the shared rules. Private profiles stay outside this repo.
 - **`centaur playtest`**: checks that list against git, the clips and the tests. It catches dropped notes and "done" without a commit or a fresh clip; whether the clip shows the right thing is still for eyes and ears.
-- **`centaur wiki`**: optional read-only lookup and lint over a private Markdown wiki.
+- **`centaur status`**: a live board for a repo or all of them. Open branches, which agent is on each in Tern, T3 Code or OMP, uncommitted files (a new folder counts as one) and what is left of the playtest round. Worked out from git and the apps' own records each time, so nobody keeps it up to date.
+- **`centaur brief`**: the same board plus what agents noted in the last 12 hours and your wiki's notes on a topic. `--delegate` prints just the lines for a delegate's brief: recent notes on the repo, and the wiki's only when they clearly fit the task.
+- **`centaur wiki`**: optional lookup, lint and note-adding for a private Markdown wiki.
 - **`centaur sys1`**: optional local yes/no gate on a screenshot, using Ollama `gemma4:12b`, that abstains when unsure.
 
 ## What `bootstrap` touches
@@ -76,6 +78,9 @@ For a private, searchable [Markdown wiki](docs/WIKI.md), put its directory path 
 uv run centaur check                  # read-only audit of rules, skills, theme and configured wiki
 uv run centaur sync-rules             # install core/FLOW.md + profile overlay for Claude, Gemini, Codex, and OMP
 uv run centaur sync-skills [--update] # link the 7 skills (symlinks on POSIX, junctions on Windows)
+uv run centaur status demo            # one repo; without a name: the one you are in, or outside any, all in machine.json
+uv run centaur brief "build cache"    # inside a repo: catch up before you start
+uv run centaur wiki add "Key the cache by toolchain." --source "demo 12ab345"
 uv run centaur wiki brief --project demo "build cache"
 uv run centaur wiki lint
 uv run centaur sys1 --image screenshot.png --noul "Is the text legible?"
@@ -99,6 +104,7 @@ uv run centaur check
 The tests also block personal home-directory paths from shipping in the rules, overlays, and figures, and keep `core/FLOW.md` under 10 KB.
 
 ## Changelog
+- **1.8.0**: One picture across apps. `centaur status` shows open branches, who is on each in Tern, T3 Code and OMP, loose files and the round's notes. `centaur brief` adds recent `NOTES` from every app and the wiki's notes on a topic. `centaur wiki add` saves a sourced lesson, and lint names files, branches and commits that no longer exist. Profiles can set `agents_command` and `closed_worktrees`.
 - **1.7.0**: Shorter rules: what a delegate needs comes first, the rest is marked for leads. Delegates end with `NOTES:` lines that leads pass on, except to judges and isolated explorers. `ams-judge` reads the diff first and runs the tests once. `centaur wiki` finds a page from every repo named in its source. `routing.py` split into `routes.py`, `routing.py` and `route_text.py` with identical output.
 - **1.6.0**: `centaur playtest new|check` and the `playtest-round` skill.
 - **1.5.0**: One source for changing facts. `centaur route` checks live quota through a probe your profile names, needs more headroom for long jobs, and `--slices N` puts parallel builders on different providers. Profiles can add `machine.json` (repos, active branches, push policy, generated blocks) and `overlay.<tool>.md`. OMP extensions get the panel as `~/.omp/agent/centaur-panel.json`. Shared rules are shorter, and delegates are told not to delegate.

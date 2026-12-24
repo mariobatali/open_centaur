@@ -37,4 +37,4 @@ T3 Code supports custom themes (placed in `<profile>/theme/`) paired with compac
 
 ## 6. Project memory
 
-Memory is git-only. Keep durable taste rules, lessons, and decisions in the target repo's `AGENTS.md` and commit history. Catch up with `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern), `git log`, and optional `centaur wiki brief`. Read the repo's `harness-rsi` ledger before a hillclimb round.
+Memory is git-only. Keep durable taste rules, lessons, and decisions in the target repo's `AGENTS.md` and commit history. Catch up with `centaur brief "<keywords>"`, then `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern) and `git log` for details. Read the repo's `harness-rsi` ledger before a hillclimb round.

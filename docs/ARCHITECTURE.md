@@ -40,8 +40,11 @@ An optional [private wiki](WIKI.md) holds sourced history. The CLI reads Markdow
 # Audit rules, eight skills, wiki lint, and theme assets when configured
 uv run centaur check
 
-# Query the private git wiki on demand
-uv run centaur wiki brief --project demo "build cache"
+# See what is open, who is on it in any app, and what is left of the round
+uv run centaur status
+
+# Catch up inside a repo: its board, agents' recent notes and the private git wiki
+uv run centaur brief "build cache"
 
 # Run an optional visual pre-filter using Ollama
 uv run centaur sys1 --image screenshot.png --noul "Is the text legible?"

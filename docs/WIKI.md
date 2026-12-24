@@ -34,10 +34,22 @@ Without keywords the brief lists active pages. With keywords it ranks individual
 
 Pages under `projects/<slug>.md` or `projects/<slug>/` belong to one project. Other pages are shared. Use the main repository slug even in a worktree. Omitting the project selects shared pages only. The CLI validates the whole wiki before filtering. Scope controls relevance, not access. Anyone with filesystem access can read every page. Keep secrets and raw transcripts out.
 
+`centaur brief` shows the same results after the repo's live board. `centaur brief --delegate "<task>"` is stricter. It takes up to three notes from pages filed under the repo or naming it in their Source, never from shared pages, and only when the task clearly matches, because a delegate can't tell a stray note from a relevant one.
+
+A result also says what it mentions in backticks that the repo no longer has: a file name with a common extension, a commit hash with a digit and a letter in it, or a branch that starts with `t3/`, `tern/`, `origin/`, `feature/` or `fix/`. Other names can't be told from code and are left alone. The note may still hold; check it before relying on it.
+
+## Adding a note
+
+```sh
+uv run centaur wiki add "Key the build cache by toolchain." --source "demo 12ab345"
+```
+
+Inside a repo this picks that project's closest page, or starts `projects/<repo>/notes.md`. The note gets its source and today's date, the whole wiki is linted, and just that change is committed, whatever other agents have staged. It is never pushed. The commit is made to the side, then git fast-forwards to it. Git refuses that when someone else committed or has edits on the page, so the save starts over or says so. Hooks don't run for it. `--page` chooses a page, and a new name starts one. When the wiki already says much the same, the command points at that line, and `--page P --replace LINE` updates it. Agents in different apps can add at once.
+
 ## Maintenance
 
-At a milestone, capture a repeatable lesson with a source such as a commit or test. Replace superseded claims and use git history for old versions. Add `Expires: YYYY-MM-DD` after Reviewed for temporary information. On that local date the brief omits the page and lint reports it for review. Verify the source before renewing. The tool never edits or expires files on disk.
+At a milestone, capture a repeatable lesson with a source such as a commit or test. Replace superseded claims and use git history for old versions. Add `Expires: YYYY-MM-DD` after Reviewed for temporary information. On that local date the brief omits the page and lint reports it for review. Verify the source before renewing. Only `add` writes to the wiki, and nothing expires files on disk.
 
-Use UTF-8, lowercase names, one bullet per line, and exact `[[path/without-extension]]` links. Keep the index within 60 lines, each file within 8192 bytes, headings within 100 characters, sources within 160 and bullets within 480. Hidden files are ignored. Symlinks and junctions inside the wiki are rejected. Lint checks structure and links, not the truth of a source.
+Use UTF-8, lowercase names, one bullet per line, and exact `[[path/without-extension]]` links. Keep the index within 60 lines, each file within 8192 bytes, headings within 100 characters, sources within 160 and bullets within 480. Hidden files are ignored. Symlinks and junctions inside the wiki are rejected. Lint checks structure and links, and lists the same missing names. It can't check the truth of a source.
 
-Add a lookup command to the private overlay and sync rules to make recall part of agent work. Run lint before committing changes to the private checkout. The unified check includes the wiki when configured. No scheduler or automatic writes are installed.
+The shared rules already tell agents to run `centaur brief`. Run lint before committing hand edits to the private checkout. The unified check includes the wiki when configured. No scheduler or automatic writes are installed.

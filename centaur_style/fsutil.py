@@ -81,4 +81,6 @@ def atomic_write_text(target: Path, text: str) -> None:
             os.chmod(staged, stat.S_IMODE(target.stat().st_mode))
         staged.replace(target)
     finally:
-        staged.unlink(missing_ok=True)
+        if staged.exists():
+            os.chmod(staged, 0o600)  # Windows won't delete a read-only file
+            staged.unlink()

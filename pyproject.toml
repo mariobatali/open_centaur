@@ -1,6 +1,6 @@
 [project]
 name = "centaur-style"
-version = "1.7.0"
+version = "1.8.0"
 description = "One rulebook and skill set for Gemini, Codex, and Claude agents across Tern, T3 Code (Windows), and OMP / oh-my-pi (Linux)"
 readme = "README.md"
 requires-python = ">=3.12"

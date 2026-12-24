@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
-from centaur_style import __version__, bootstrap, machine, paths, playtest, quota, route_text, routes, routing, rules, skills, sys1, wiki
+from centaur_style import __version__, agents, board, bootstrap, brief, machine, paths, playtest, quota, route_text, routes, routing, rules, skills, sys1, wiki
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -31,17 +36,34 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument("--check", action="store_true", help="Read-only audit (exit 1 on drift)")
     mode.add_argument("--update", action="store_true", help="Fast-forward pull upstream git skills")
 
-    p_wiki = sub.add_parser("wiki", help="Read or validate a private Markdown wiki")
+    p_status = sub.add_parser("status", help="Live board: open branches, who is on each, uncommitted files, the round's notes")
+    p_status.add_argument("repo", nargs="?", help="Name in machine.json or a folder (default: the current repo, or all of them)")
+    p_status.add_argument("--json", action="store_true", help="Emit machine-readable JSON (times in Unix seconds)")
+
+    p_brief = sub.add_parser("brief", help="Catch up on a repo: its board, other agents' recent notes, the wiki's notes on a topic")
+    p_brief.add_argument("topic", nargs="?", default="", help="Quoted keywords, or - to read a whole brief from standard input")
+    p_brief.add_argument("--repo", help="Name in machine.json or a folder (default: the current repo)")
+    p_brief.add_argument("--delegate", action="store_true", help="Only the lines to end a delegate's brief with, if any: recent notes on the repo and the wiki's on the task. Not for judges")
+    p_brief.add_argument("--skip", action="append", default=[], metavar="APP", help="Leave out one app's agents and notes (Tern, T3 or OMP)")
+
+    p_wiki = sub.add_parser("wiki", help="Read, check or add to a private Markdown wiki")
     actions = p_wiki.add_subparsers(dest="action", required=True)
     lint = actions.add_parser("lint", help="Check page structure, dates, index and links")
-    brief = actions.add_parser("brief", help="List relevant pages or find cited notes")
-    for action in (lint, brief):
+    find = actions.add_parser("brief", help="List relevant pages or find cited notes")
+    add = actions.add_parser("add", help="Save one lesson with its source: checked, dated and committed")
+    for action in (lint, find, add):
         source = action.add_mutually_exclusive_group()
         source.add_argument("--root", type=Path, help="Wiki folder instead of profile wiki.path")
         source.add_argument("--profile", help="Machine profile override")
-    brief.add_argument("--project", help="Include this project's notes alongside shared notes")
-    brief.add_argument("--limit", type=int, choices=range(1, 11), default=5)
-    brief.add_argument("query", nargs="?", default="", help="Quoted keywords")
+    find.add_argument("--project", help="Include this project's notes alongside shared notes")
+    find.add_argument("--limit", type=int, choices=range(1, 11), default=5)
+    find.add_argument("query", nargs="?", default="", help="Quoted keywords")
+    add.add_argument("text", help="What the next agent should know, in a sentence or two")
+    add.add_argument("--source", required=True, help="Where it can be checked: a commit, file, test or log")
+    add.add_argument("--project", help="Main repo name (default: the current repo)")
+    add.add_argument("--page", help="Page to put it on; a new name starts a page (default: the project's closest page)")
+    add.add_argument("--title", help="Heading for a new page")
+    add.add_argument("--replace", type=int, metavar="LINE", help="Replace the note on this line of --page")
 
     p_play = sub.add_parser("playtest", help="Keep and check the list of the owner's playtest notes")
     steps = p_play.add_subparsers(dest="action", required=True)
@@ -71,6 +93,65 @@ def build_parser() -> argparse.ArgumentParser:
     # Listed for --help only; arguments pass straight through to sys1.main.
     sub.add_parser("sys1", help="Run local multimodal System-1 decision engine", add_help=False)
     return ap
+
+
+def _where(profile: str | None = None) -> tuple[dict[str, Any] | None, Path]:
+    return machine.load_machine(paths.get_profile_dir(paths.detect_profile(profile))), paths.get_workspace_root()
+
+
+def _find_agents(repos: list[board.Repo], facts: dict[str, Any] | None, root: Path, *, skip: Sequence[str] = (), at_root: bool = False) -> agents.Found:
+    top = agents.same_folder(str(root))
+
+    def inside(folder: str) -> bool:
+        return any(r.tree_of(folder) for r in repos) or (at_root and agents.same_folder(folder) == top)
+
+    return agents.find(inside, command=(facts or {}).get("agents_command"), cwd=root, skip=skip)
+
+
+def _status(wanted: str | None, as_json: bool) -> None:
+    facts, root = _where()
+    repo = board.locate(wanted, facts, root, Path.cwd())
+    names = [] if repo else list(board.listed(facts, root))
+    with ThreadPoolExecutor(8) as pool:
+        broken: list[str] = []
+
+        def listed(name: str) -> board.Repo | None:
+            try:
+                return board.locate(name, facts, root, root)
+            except (OSError, ValueError) as exc:  # one broken repo must not hide the others
+                broken.append(f"{name} ({agents.one_line(exc, 80)})")
+                return None
+
+        repos = [repo] if repo else [r for r in pool.map(listed, names) if r]
+        if not repos:
+            raise ValueError("not in a git repo; run it inside one or name its folder")
+        found = _find_agents(repos, facts, root, at_root=repo is None)
+        boards = list(pool.map(lambda r: board.read(r, found), repos))
+    elsewhere = [a for a in found.agents if not any(r.tree_of(a.folder) for r in repos)]
+    if as_json:
+        print(json.dumps(asdict(boards[0]) if repo else {"repos": [asdict(b) for b in boards], "elsewhere": [asdict(a) for a in elsewhere]}))
+    else:
+        print(board.text(boards[0]) if repo else board.overview(boards, elsewhere, broken))
+
+
+def _brief(topic: str, wanted: str | None, delegate: bool, skip: list[str]) -> None:
+    facts, root = _where()
+    known = board.listed(facts, root)
+    text = sys.stdin.buffer.read().decode("utf-8", errors="replace") if topic == "-" else topic
+    repo = board.locate(wanted, facts, root, Path.cwd()) or board.locate(brief.repo_in(text, known), facts, root, Path.cwd())
+    if repo is None:
+        if delegate:
+            return
+        raise ValueError(f"which repo? Add --repo with one of: {', '.join(known) or 'your folders'}")
+    pages = wiki.configured_root(paths.get_profile_dir(paths.detect_profile()))
+    repos = {**board.folders(facts, root), repo.name: repo.main}
+    found = _find_agents([repo], facts, root, skip=skip)
+    if delegate:
+        lines = brief.wiki_lines(pages, repo.name.lower(), text, repos) if pages else []
+        if said := brief.for_delegate(found, lines):
+            print(said)
+        return
+    print(brief.for_lead(board.read(repo, found), found, wiki.brief(pages, repo.name.lower(), text, repos=repos) if pages else ""))
 
 
 def _live_quota() -> dict | None:
@@ -129,8 +210,24 @@ def _dispatch(argv: list[str]) -> int:
         if root is None:
             ap.error("configure wiki.path in your profile or pass --root DIR")
         if args.action == "lint":
-            return wiki.lint(root)
+            return wiki.lint(root, board.folders(*_where(args.profile)))
+        if args.action == "add":
+            project = args.project
+            if not project:
+                facts, workspace = _where()
+                repo = board.locate(None, facts, workspace, Path.cwd())
+                if repo is None:
+                    ap.error("add --project with the main repo's name")
+                project = repo.name.lower()
+            print(wiki.add(root, project, args.text, args.source, page=args.page, replace=args.replace, title=args.title))
+            return 0
         print(wiki.brief(root, args.project, args.query, args.limit))
+        return 0
+    if args.command == "status":
+        _status(args.repo, args.json)
+        return 0
+    if args.command == "brief":
+        _brief(args.topic, args.repo, args.delegate, args.skip)
         return 0
     if args.command == "playtest":
         repo = playtest.repo_root(args.repo or Path.cwd())
