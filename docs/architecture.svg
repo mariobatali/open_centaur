@@ -45,7 +45,7 @@
 
   <rect x="308" y="101" width="152" height="45" rx="7" fill="#131c31" stroke="#22d3ee" stroke-width="1.1"/>
   <text x="318" y="118" class="lane-title">Tern Lane</text>
-  <text x="318" y="134" class="lane-sub mono">MCP delegate · tern/</text>
+  <text x="318" y="134" class="lane-sub mono">tern-orchestrator · tern/</text>
 
   <rect x="468" y="101" width="152" height="45" rx="7" fill="#131c31" stroke="#60a5fa" stroke-width="1.1"/>
   <text x="478" y="118" class="lane-title">T3 Code Lane</text>

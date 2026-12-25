@@ -25,7 +25,7 @@
 | Node | Models / Runtime | Purpose | Source |
 |---|---|---|---|
 | **Shared Core** | `core/FLOW.md` (<= 10 KB), 8 skills, `centaur bootstrap` | One synced rulebook + portability spine across `~/.gemini`, `~/.codex`, `~/.claude`, and `~/.omp`. | [`core/FLOW.md`](../core/FLOW.md), [`bootstrap.py`](../centaur_style/bootstrap.py) |
-| **Runtime Lanes** | Tern and OMP (`tern-orchestrator` MCP) · T3 Code (built-in `t3-code` MCP, `delegate_task`) | Interchangeable hosts reading the same synced rules/skills, with `tern/` and `t3/` worktree isolation. | [`core/FLOW.md`](../core/FLOW.md) |
+| **Runtime Lanes** | Tern and OMP (`tern-orchestrator` MCP) · T3 Code (built-in `t3-code` MCP, `delegate_task`) | Interchangeable hosts reading the same synced rules/skills, with `tern/` and `t3/` worktree isolation. | [`tern-orchestrator/`](../tern-orchestrator), [`core/FLOW.md`](../core/FLOW.md) |
 | **1 · Conductor** | `gemini-4-neon (high)` (4–6 turns budget) or Partner Lead | Plans, picks AMS topology, runs `ams-debate`, commits `round N:`, holds 1 final verdict on high-stakes merges. | [`skills/ams-debate/SKILL.md`](../skills/ams-debate/SKILL.md) |
 | **2 · Builders** | `gpt-6.3-astra` (`low`/`med`/`high`) · `opus` (`low`/`med`/`high`) · fallback `helium` (`low`/`med`) | Effort-tiered parallel coding, `REVISE` repairs, and verbose scans in isolated git worktrees (API keys stripped). | [`core/FLOW.md`](../core/FLOW.md) |
 | **3 · Independent Judge** | Fresh cross-family judge (`helium (high)` on GPT/Claude; `gpt-6.3-astra` / `opus` (`high`) on Gemini) | Audits raw diffs, reruns decisive checks, and tests >=1 counterfactual before merge. | [`skills/ams-judge/SKILL.md`](../skills/ams-judge/SKILL.md) |

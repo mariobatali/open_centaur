@@ -42,13 +42,12 @@
   <rect x="268" y="97" width="54" height="16" rx="4" fill="#1e3a5f" stroke="#60a5fa" stroke-width="0.8"/>
   <text x="295" y="105" class="badge-txt" fill="#93c5fd">PUBLIC</text>
   <text x="42" y="128" class="title mono">open_centaur/</text>
-  <text x="42" y="147" class="code mono">core/FLOW.md</text>
-  <text x="140" y="147" class="muted">universal rules (&lt;=10 KB)</text>
-  <text x="42" y="165" class="code mono">core/skills.json</text>
-  <text x="158" y="165" class="muted">manifest v4 (8 skills)</text>
-  <text x="42" y="183" class="code mono">skills/</text>
-  <text x="95" y="183" class="muted">5 local, 3 from upstream repos</text>
-  <text x="42" y="201" class="muted">profiles/{example-windows, linux-server}/</text>
+  <text x="42" y="145" class="code mono">core/FLOW.md + routes.toml</text>
+  <text x="220" y="145" class="muted">(&lt;=10 KB)</text>
+  <text x="42" y="162" class="code mono">core/skills.json</text>
+  <text x="158" y="162" class="muted">manifest v4 (8 skills)</text>
+  <text x="42" y="179" class="code mono">tern-orchestrator/ · tern-plugins/</text>
+  <text x="42" y="196" class="muted">skills/ · profiles/{example-windows, linux-server}/</text>
 
   <!-- 1B: Private Profile Overlay -->
   <rect x="28" y="226" width="306" height="124" rx="12" fill="#131c31" stroke="#c084fc" stroke-width="1.5"/>
