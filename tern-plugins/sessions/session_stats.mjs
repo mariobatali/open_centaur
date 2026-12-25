@@ -14,9 +14,12 @@ import path from "node:path";
 
 const CODEX_HOME = process.env.CODEX_HOME || path.join(os.homedir(), ".codex");
 const CLAUDE_HOME = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
+const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
+const NESTED_ORCH_STATE = path.resolve(HERE, "..", "..", "tern-orchestrator", ".state");
+const LEGACY_ORCH_STATE = path.resolve(HERE, "..", "..", "..", "tern_orchestrator", ".state");
 const ORCH_STATE =
 	process.env.TERN_ORCH_HOME ||
-	path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "..", "..", "tern_orchestrator", ".state");
+	(fs.existsSync(NESTED_ORCH_STATE) ? NESTED_ORCH_STATE : LEGACY_ORCH_STATE);
 
 const MAX_AGE_MS = 48 * 3600 * 1000;
 const CHUNK = 512 * 1024;

@@ -28,10 +28,18 @@ local SCHEDULE_FILE = DATA .. "/resume.json"
 local QUOTA_FILE = DATA .. "/../quota/kv.json"
 local QUOTA_REFRESH_FILE = DATA .. "/../quota/refresh-request"
 local QUOTA_OPEN_FILE = DATA .. "/../quota/open-usage"
--- tern_orchestrator's record of each delegate tab. Its lead decides what happens after a failure.
--- The folder that holds this repo's checkout. A phone can start agents only inside it.
-local WORKSPACE = string.match(string.gsub(tern.plugin.dir, "\\", "/"), "^(.+)/[^/]+/[^/]+/[^/]+$") or ""
-local DELEGATE_PANES = WORKSPACE .. "/tern_orchestrator/.state/panes/"
+-- tern-orchestrator's record of each delegate tab. Its lead decides what happens after a failure.
+-- REPO_ROOT is open_centaur (`tern-plugins/sessions` -> up 2); WORKSPACE is its parent (up 3).
+local PLUGIN_DIR = string.gsub(tern.plugin.dir, "\\", "/")
+local REPO_ROOT = string.match(PLUGIN_DIR, "^(.+)/[^/]+/[^/]+$") or ""
+local WORKSPACE = string.match(PLUGIN_DIR, "^(.+)/[^/]+/[^/]+/[^/]+$") or ""
+local DELEGATE_PANES = REPO_ROOT .. "/tern-orchestrator/.state/panes/"
+local LEGACY_DELEGATE_PANES = WORKSPACE .. "/tern_orchestrator/.state/panes/"
+
+local function is_delegate_pane(key: string): boolean
+	return tern.fs.exists(DELEGATE_PANES .. key .. ".json")
+		or tern.fs.exists(LEGACY_DELEGATE_PANES .. key .. ".json")
+end
 
 local last_sig = ""
 local last_write = 0
@@ -247,7 +255,81 @@ local function auto_allowed(key: string, a: any): boolean
 	return schedule.auto
 		and str(a.state) == "idle"
 		and not str(a.delivery_error)
-		and not tern.fs.exists(DELEGATE_PANES .. key .. ".json")
+		and not is_delegate_pane(key)
+end
+
+-- Live Tern tab names for single-pane tabs, stripping any Delegate Tabs card-tally prefix ("●2 ✗1  name").
+local function clean_tab_name(name: string?): string?
+	local s = str(name)
+	if not s then
+		return nil
+	end
+	local head, rest = string.match(s, "^(.-)  (.+)$")
+	if head and rest then
+		-- Only strip when the prefix consists purely of card-tally marks, digits, and spaces.
+		local stripped = head
+		for _, mark in { "●", "◌", "✗", "?", "■", "✓", "↩" } do
+			stripped = string.gsub(stripped, mark, "")
+		end
+		if string.match(stripped, "^[%d%s]+$") then
+			s = rest
+		end
+	end
+	return str(string.match(s, "^%s*(.-)%s*$"))
+end
+
+local function live_tab_names(cx: any): { [number]: string }
+	local out: { [number]: string } = {}
+	if not cx or not cx.session then
+		return out
+	end
+	local ok_t, tabs = pcall(function()
+		return cx.session:tabs()
+	end)
+	if not ok_t or type(tabs) ~= "table" then
+		return out
+	end
+	local by_tab: { [number]: string } = {}
+	for _, tab in tabs do
+		if type(tab) == "table" and tab.panes == 1 then
+			local label = clean_tab_name(tab.name)
+			if label then
+				if tab.pane ~= nil then
+					out[tab.pane] = label
+				end
+				if tab.id ~= nil then
+					by_tab[tab.id] = label
+				end
+			end
+		end
+	end
+	local ok_p, panes = pcall(function()
+		return cx.session:panes()
+	end)
+	if ok_p and type(panes) == "table" then
+		for _, pane in panes do
+			if type(pane) == "table" and pane.pane ~= nil and pane.tab ~= nil and by_tab[pane.tab] then
+				out[pane.pane] = by_tab[pane.tab]
+			end
+		end
+	end
+	return out
+end
+
+local function is_agent_limited(a: any): boolean
+	local state = str(a.state) or "unknown"
+	if state == "working" then
+		return false
+	end
+	local raw, deliv_err = str(a.last_message), str(a.delivery_error)
+	if deliv_err and limits.is_limited(nil, deliv_err) then
+		return true
+	end
+	local provider = provider_of(str(a.model), str(a.command))
+	if provider == "claude" or provider == "codex" then
+		return limits.is_stop(provider, raw)
+	end
+	return limits.is_limited(raw, nil)
 end
 
 local function omp_stats(cx: any, pane: number, state: string, model: string?, command: string?): (number?, number?)
@@ -298,6 +380,7 @@ local function publish(cx: any, force: boolean?)
 	local out = {}
 	local sig = { if schedule.auto then "A" else "a" }
 	local now = os.time()
+	local tab_names = live_tab_names(cx)
 	local seen_panes: { [string]: boolean } = {}
 	for _, a in list do
 		if type(a) == "table" and a.pane ~= nil then
@@ -308,10 +391,10 @@ local function publish(cx: any, force: boolean?)
 			local last = one_line(deliv_err or raw)
 			local model, command = str(a.model), str(a.command)
 			local state = str(a.state) or "unknown"
-			local limited = state ~= "working" and limits.is_limited(raw, deliv_err)
+			local limited = is_agent_limited(a)
 			local provider = provider_of(model, command)
 			local windows = windows_of(provider)
-			local reset = limits.manual_reset(if limited then (deliv_err or raw) else nil, windows, is_gemini(provider, model), now)
+			local reset = if limited then limits.manual_reset(deliv_err or raw, windows, is_gemini(provider, model), now) else nil
 
 			local it, done, said = schedule.items[key], schedule.handled[key], said_last(a)
 			if done and (state == "working" or (said and done.msg ~= said)) then
@@ -320,6 +403,10 @@ local function publish(cx: any, force: boolean?)
 			end
 			if it and it.auto and ((said and it.msg ~= said) or not auto_allowed(key, a)) then
 				-- The owner moved this chat on, or switched auto-continue off.
+				schedule.items[key], it = nil, nil
+				save_schedule()
+			elseif it and not it.auto and (state == "working" or not limited or (said and it.msg ~= said)) then
+				-- A manual resume schedule only stays armed while the chat is still stopped on that quota error.
 				schedule.items[key], it = nil, nil
 				save_schedule()
 			end
@@ -339,10 +426,12 @@ local function publish(cx: any, force: boolean?)
 			end
 
 			local turns, chars = omp_stats(cx, a.pane, state, model, command)
+			local tab_name = tab_names[a.pane]
 			it = schedule.items[key]
 			local item = {
 				pane = a.pane,
 				state = state,
+				tab_name = tab_name,
 				last = last,
 				model = model,
 				short_model = short_model(model, command),
@@ -359,7 +448,7 @@ local function publish(cx: any, force: boolean?)
 			table.insert(out, item)
 			table.insert(
 				sig,
-				key .. ":" .. state .. ":" .. (if limited then "L" else "n") .. ":" .. (last or "") .. ":" .. tostring(item.resume_at) .. ":" .. tostring(reset)
+				key .. ":" .. state .. ":" .. (if limited then "L" else "n") .. ":" .. (tab_name or "") .. ":" .. (last or "") .. ":" .. tostring(item.resume_at) .. ":" .. tostring(reset)
 			)
 		end
 	end
@@ -492,31 +581,43 @@ local function handle_requests(cx: any)
 				save_schedule()
 				publish(cx, true)
 			elseif req.op == "arm" and a then
-				local model = str(a.model)
-				local provider = provider_of(model, str(a.command))
-				local raw = str(a.delivery_error) or str(a.last_message)
-				local reset = limits.manual_reset(raw, windows_of(provider), is_gemini(provider, model), os.time())
-				if reset then
-					arm(key, reset + RESET_SLACK_S, said_last(a), false)
+				if not is_agent_limited(a) then
+					cx:toast("info", "Not quota-limited", "Only sessions stopped by quota can be scheduled.")
 				else
-					request_quota_refresh()
-					arm(key, os.time() + UNKNOWN_RETRY_S, said_last(a), true)
+					local model = str(a.model)
+					local provider = provider_of(model, str(a.command))
+					local raw = str(a.delivery_error) or str(a.last_message)
+					local reset = limits.manual_reset(raw, windows_of(provider), is_gemini(provider, model), os.time())
+					if reset then
+						arm(key, reset + RESET_SLACK_S, said_last(a), false)
+					else
+						request_quota_refresh()
+						arm(key, os.time() + UNKNOWN_RETRY_S, said_last(a), true)
+					end
+					publish(cx, true)
 				end
-				publish(cx, true)
 			elseif req.op == "arm_in" and a then
-				local secs = tonumber(req.seconds) or 1800
-				secs = math.clamp(secs, 60, 24 * 3600)
-				arm(key, os.time() + secs, said_last(a), false)
-				publish(cx, true)
+				if not is_agent_limited(a) then
+					cx:toast("info", "Not quota-limited", "Only sessions stopped by quota can be scheduled.")
+				else
+					local secs = tonumber(req.seconds) or 1800
+					secs = math.clamp(secs, 60, 24 * 3600)
+					arm(key, os.time() + secs, said_last(a), false)
+					publish(cx, true)
+				end
 			elseif req.op == "cancel" then
 				finish_stop(key, if a then said_last(a) else nil)
 				publish(cx, true)
 			elseif req.op == "now" and a then
-				finish_stop(key, said_last(a))
-				if not resume_now(cx, key) then
-					cx:toast("warning", "Couldn't resume yet", "The agent's input isn't ready.")
+				if not is_agent_limited(a) and not schedule.items[key] then
+					cx:toast("info", "Not quota-limited", "Open the tab directly to reply to a finished session.")
+				else
+					finish_stop(key, said_last(a))
+					if not resume_now(cx, key) then
+						cx:toast("warning", "Couldn't resume yet", "The agent's input isn't ready.")
+					end
+					publish(cx, true)
 				end
-				publish(cx, true)
 			end
 		end
 	end
@@ -544,13 +645,14 @@ local function run_schedule(cx: any)
 			schedule.items[key] = nil
 			changed = true
 		elseif type(it.at) == "number" and now >= it.at and (not it.tries_after or now >= it.tries_after) then
-			if str(a.state) == "working" or (it.auto and (it.msg ~= said_last(a) or not auto_allowed(key, a))) then
+			if str(a.state) == "working" or not is_agent_limited(a) or (it.msg and it.msg ~= said_last(a)) or (it.auto and not auto_allowed(key, a)) then
 				schedule.items[key] = nil
 				changed = true
 			elseif resume_now(cx, key) then
 				finish_stop(key, said_last(a))
 				changed = true
-				local name = short_model(str(a.model), str(a.command)) or "Agent"
+				local tab_names = live_tab_names(cx)
+				local name = tab_names[a.pane] or short_model(str(a.model), str(a.command)) or "Agent"
 				if not cx:notify({ title = "Resumed " .. name, body = "Sent \"" .. RESUME_TEXT .. "\".", id = "resume-" .. key, pane = a.pane }) then
 					cx:toast("success", "Resumed " .. name, "Sent \"" .. RESUME_TEXT .. "\".")
 				end

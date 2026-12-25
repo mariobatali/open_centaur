@@ -376,7 +376,7 @@ local function refresh(state)
 				table.insert(agents, {
 					pane = pane,
 					state = st,
-					name = short_name(info.title, a.command, a.short_model or a.model),
+					name = short_name(if type(a.tab_name) == "string" and a.tab_name ~= "" then a.tab_name else info.title, a.command, a.short_model or a.model),
 					last = a.last,
 					model = a.short_model or a.model,
 					cwd = a.cwd or info.cwd,
@@ -469,6 +469,7 @@ local function chip(label: string, act: string, tone: string, key: string)
 end
 
 -- Action row underneath a session card (sibling so tapping buttons never jumps).
+-- Only shown for sessions stopped early due to quota (or already scheduled), never for normal finished/waiting chats.
 local function action_row(a)
 	local p = tostring(a.pane)
 	local kids = {}
@@ -481,12 +482,6 @@ local function action_row(a)
 	elseif a.state == "limited" then
 		table.insert(kids, chip("Resume at reset", "arm=" .. p, "accent", "arm"))
 		table.insert(kids, chip("Resume now", "now=" .. p, "neutral", "now"))
-	elseif a.state == "waiting_input" or a.state == "idle" then
-		table.insert(kids, chip("Continue", "now=" .. p, "neutral", "now"))
-		if a.reset then
-			table.insert(kids, chip("At reset (" .. when(a.reset) .. ")", "arm=" .. p, "neutral", "arm"))
-		end
-		table.insert(kids, chip("In 30m", "arm30=" .. p, "neutral", "arm30"))
 	else
 		return nil
 	end
@@ -599,7 +594,7 @@ local function view(state)
 		table.insert(
 			footer,
 			chip(
-				if state.auto then "Auto-continue: on" else "Auto-continue: off (manual)",
+				if state.auto then "Auto-resume (quota): on" else "Auto-resume (quota): off",
 				"auto=" .. (if state.auto then "0" else "1"),
 				if state.auto then "accent" else "neutral",
 				"auto"

@@ -65,7 +65,7 @@ local tern = {
 			return out
 		end,
 	},
-	kv = { set = function() end },
+	kv = { set = function(k, v) h.kv = h.kv or {}; h.kv[k] = copy(v) end },
 	timer = function(_, f) h.next = f end,
 	on = function() end,
 	command = function() end,

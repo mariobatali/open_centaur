@@ -264,18 +264,61 @@ check("on: an old stopped tab doesn't cause endless refreshes", asks > 0 and ask
 
 for _, op in { { op = "arm_in", seconds = 600 }, { op = "arm" } } do
 	start(false, USED_5H)
-	h.agent(1, "idle", if op.op == "arm" then CLAUDE_5H else "Finished.")
+	h.agent(1, "idle", CLAUDE_5H)
 	h.tick()
 	h.request({ op = op.op, pane = "1", seconds = op.seconds })
 	h.run_until(at(23, 12, 43))
-	check("manual: " .. op.op .. " still works with auto off", #h.asked == 1)
+	check("manual: " .. op.op .. " works on quota-stopped chat with auto off", #h.asked == 1)
 end
+-- Counterfactual: normal finished or waiting chats (even prose mentioning quota!) cannot be armed or resumed.
+for _, st in { "idle", "waiting_input" } do
+	for _, msg in { "Finished the task cleanly.", "Fixed the usage limit bar; nothing left to push." } do
+		for _, op in { { op = "arm" }, { op = "arm_in", seconds = 600 }, { op = "now" } } do
+			start(false, USED_5H)
+			h.agent(1, st, msg)
+			h.tick()
+			check("not limited on normal prose: " .. st, h.kv.agents.list[1].limited == false)
+			h.request({ op = op.op, pane = "1", seconds = op.seconds })
+			h.run_until(at(23, 13, 0))
+			check("manual: " .. op.op .. " refused on normal " .. st .. " chat", schedule.items["1"] == nil and #h.asked == 0)
+		end
+	end
+end
+-- Manual schedule also clears if the chat moves on from its quota stop before reset.
+start(false, USED_5H)
+h.agent(1, "idle", CLAUDE_5H)
+h.tick()
+h.request({ op = "arm", pane = "1" })
+h.tick()
+check("manual: armed while limited", schedule.items["1"] ~= nil)
+h.agent(1, "idle", "All done after switching accounts.")
+h.run_until(at(23, 13, 0))
+check("manual: cleared once chat moved on", schedule.items["1"] == nil and #h.asked == 0)
+
 start(true, USED_5H)
 h.agent(1, "idle", CLAUDE_5H)
 h.tick()
 h.request({ op = "now", pane = "1" })
 h.run_until(at(24, 13, 0))
 check("manual: Resume now sends once and auto leaves it", #h.asked == 1)
+
+-- live tab name sync -----------------------------------------------------------------------------
+start(false, ROOM)
+h.tabs = {
+	{ id = 10, session = 1, position = 1, pane = 1, panes = 1, name = "●2 ✗1  PENTA: victory" },
+	{ id = 20, session = 1, position = 2, pane = 2, panes = 2, name = "Split tab" },
+}
+h.panes = { { pane = 1, tab = 10 }, { pane = 2, tab = 20 } }
+h.agents = {
+	{ pane = 1, state = "idle", last_message = "Ready.", command = "agy", model = "gemini-4-neon", cwd = "x" },
+	{ pane = 2, state = "idle", last_message = "Ready.", command = "claude", model = "opus", cwd = "x" },
+}
+h.tick()
+check("tab_name: synced and tally stripped", h.kv.agents.list[1].tab_name == "PENTA: victory")
+check("tab_name: split tab stays nil", h.kv.agents.list[2].tab_name == nil)
+h.tabs[1].name = "🛠️ centaur dev"
+h.tick()
+check("tab_name: rename propagates immediately", h.kv.agents.list[1].tab_name == "🛠️ centaur dev")
 
 -- pinned pages -----------------------------------------------------------------------------------
 
