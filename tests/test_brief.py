@@ -506,6 +506,31 @@ class BriefTests(_Commands):
         lines = brief.note_lines(notes)
         self.assertEqual((len(lines), lines[0], lines[-1]), (brief.MAX_NOTES, "- fact (T3, a): n8", "- fact (T3, a): n19"))
 
+    def test_cross_worktree_notes_filter_unrelated_branches_but_keep_same_or_matching(self):
+        here = str(self.game)
+        other_wt = str(self.root / "wt-chess")
+        notes = [
+            agents.Note("T3", "CHESS judge", "fact", "clock.css hides the endgame timer", other_wt, 10),
+            agents.Note("T3", "CHESS judge", "fail", "endgame.py stops the timer on a draw", other_wt, 11),
+            agents.Note("T3", "Clock", "fact", "cache key drifts past toolchain upgrade", other_wt, 12),
+            agents.Note("OMP", "same tree", "fact", "linker flags need dev.ps1", here, 13),
+        ]
+        found = agents.Found(notes=notes)
+        out = brief.for_delegate(found, [], text="fix cache key after toolchain upgrade", same_tree=lambda f: f == here)
+        self.assertIn("linker flags need dev.ps1", out)  # same worktree always kept
+        self.assertIn("cache key drifts", out)  # matching keywords in another worktree kept
+        self.assertNotIn("clock.css", out)  # unrelated branch dropped
+        self.assertNotIn("endgame.py", out)
+        # Counterfactual: when working on the endgame, those exact notes ARE kept.
+        out_v = brief.for_delegate(found, [], text="tune endgame.py and clock.css timer", same_tree=lambda f: f == here)
+        self.assertIn("clock.css", out_v)
+        self.assertIn("endgame.py", out_v)
+        self.assertNotIn("cache key", out_v)
+
+    def test_parse_notes_strips_file_urls_and_none_placeholders(self):
+        raw = "NOTES:\n- fact: see [bell.rs](file:///C:/Users/me/repo/bell.rs) line 12\n- done: none\n- fail: N/A\n"
+        self.assertEqual(agents.parse_notes(raw), [("fact", "see bell.rs line 12")])
+
 
 for _name in [n for n in dir(_Commands) if n.startswith("test_") and n not in BriefTests.__dict__]:
     setattr(BriefTests, _name, None)  # inherited: they already run in test_board

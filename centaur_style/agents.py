@@ -36,6 +36,8 @@ _T3_RUNNING = {"preparing", "queued", "starting", "running", "waiting"}  # its o
 
 _HEADING = re.compile(r"^[\s#>*_`-]*notes[*_`]*\s*:", re.IGNORECASE | re.MULTILINE)
 _LINE = re.compile(r"^[\s>*_`-]*(?:\d+[.)]\s*)?[*_`]*(fact|fail|done)[*_`]*\s*:[*_`]*\s*(\S.*)$", re.IGNORECASE)
+_FILE_LINK = re.compile(r"\[([^\]]+)\]\(file://[^)]+\)")
+_NONE = re.compile(r"^(?:none|n/a|nothing|-)\.?$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -76,8 +78,13 @@ def parse_notes(answer: str) -> list[tuple[str, str]]:
     headings = list(_HEADING.finditer(answer))
     if not headings:
         return []
-    lines = (_LINE.match(line) for line in answer[headings[-1].end():].splitlines())
-    return [(m[1].lower(), one_line(m[2])) for m in lines if m][:MAX_NOTES]
+    found: list[tuple[str, str]] = []
+    for line in answer[headings[-1].end():].splitlines():
+        if match := _LINE.match(line):
+            cleaned = one_line(_FILE_LINK.sub(r"\1", match[2]))
+            if cleaned and not _NONE.match(cleaned):
+                found.append((match[1].lower(), cleaned))
+    return found[:MAX_NOTES]
 
 
 def find(

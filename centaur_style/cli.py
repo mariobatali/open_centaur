@@ -164,7 +164,9 @@ def _brief(topic: str, wanted: str | None, delegate: bool, skip: list[str]) -> N
     found = _find_agents([repo], facts, root, skip=skip)
     if delegate:
         lines = brief.wiki_lines(pages, repo.name.lower(), text, repos) if pages else []
-        if said := brief.for_delegate(found, lines):
+        here_tree = repo.tree_of(os.path.realpath(Path.cwd()))
+        same = (lambda folder: repo.tree_of(os.path.realpath(folder)) == here_tree) if here_tree is not None else None
+        if said := brief.for_delegate(found, lines, text=text, same_tree=same):
             print(said)
         return
     print(brief.for_lead(board.read(repo, found), found, wiki.brief(pages, repo.name.lower(), text, repos=repos) if pages else ""))

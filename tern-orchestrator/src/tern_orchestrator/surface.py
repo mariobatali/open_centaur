@@ -156,6 +156,7 @@ class SurfaceScreen:
         self._job = job
         self._compact = job.get("compact", False)
         self._label = tab_label(job)
+        self._title = self._label if self._compact else f"{job['label']} · {job['id']}"
         self._out = stream or sys.stdout
         self._sf = surface_id
         self._app = PROVIDER_APP.get(job["provider"], "agent")
@@ -242,9 +243,7 @@ class SurfaceScreen:
             return
         self._opened = True
         job = self._job
-        title = f"{job['label']} · {job['id']}"  # a card has room for about 20 characters
-        if self._compact:
-            title = self._label
+        title = self._title
         meta_parts = [job["id"]]
         if job.get("model"):
             meta_parts.append(str(job["model"]))
@@ -389,9 +388,11 @@ class SurfaceScreen:
             ops.append(["set", "work.lbl", {"text": "Working"}])
             ops.append(["set", "work.el", {"age": 0}])
 
-        extra = osc_status(
-            "working", self._app, title=self._label, msg=f"Turn {turn_num}: working"
-        ) + osc_progress("working")
+        extra = (
+            f"\x1b]2;{self._title}\x07"
+            + osc_status("working", self._app, title=self._label, msg=f"Turn {turn_num}: working")
+            + osc_progress("working")
+        )
         self._frame(ops, extra=extra)
 
     def _activity(self, label: str) -> str:
@@ -651,8 +652,10 @@ class SurfaceScreen:
         if denied:
             count = len(denied) if isinstance(denied, list) else 1
             summary = f"{summary} · {count} denied"
-        extra = osc_status(osc_st, self._app, title=self._label, msg=summary) + osc_progress(
-            "error" if state == "failed" else "idle"
+        extra = (
+            f"\x1b]2;{self._title}\x07"
+            + osc_status(osc_st, self._app, title=self._label, msg=summary)
+            + osc_progress("error" if state == "failed" else "idle")
         )
         self._frame(ops, extra=extra)
 

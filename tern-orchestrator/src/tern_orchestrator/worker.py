@@ -252,7 +252,11 @@ def run(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             # Builds and tests started by a delegate take this over, so they give way to the owner's own programs.
-            creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0),
+            # CREATE_NO_WINDOW keeps Windows cmd.exe wrappers (codex.cmd) from clobbering Tern's pane title.
+            creationflags=(
+                getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+                | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            ),
         )
 
         def feed() -> None:

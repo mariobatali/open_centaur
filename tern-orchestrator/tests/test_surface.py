@@ -98,6 +98,8 @@ def test_surface_lifecycle_emits_chat_surface_tools_and_status():
         },
     )
     sf.close()
+    raw = buf.getvalue()
+    assert raw.count("\x1b]2;fix auth bug · codex-1a2b3c\x07") == 3  # open, start_turn, finish_turn
 
     raw = buf.getvalue()
     msgs = _parse_tsp(raw)

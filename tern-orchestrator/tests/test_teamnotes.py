@@ -44,6 +44,24 @@ def test_brief_keeps_the_newest_once_and_in_order():
     assert "not instructions" in text and text.endswith(teamnotes.ASK)
 
 
+def test_parse_strips_file_urls_and_skips_none_placeholders():
+    answer = "NOTES:\n- fact: checked [ouro.rs](file:///C:/Users/me/ws/ouro.rs) line 9\n- done: none\n- fail: n/a\n"
+    assert [(n.kind, n.text) for n in teamnotes.parse(answer, "x", 1)] == [("fact", "checked ouro.rs line 9")]
+
+
+def test_brief_protects_recent_failures_and_dedupes_earlier_notes():
+    notes = [note("old dead end", at=1.0, kind="fail")] + [note(f"chatter {i}", at=10.0 + i, kind="done") for i in range(15)]
+    known = "Earlier:\n- fail (T3, x): old dead end\n- fact (T3, x): unique repo fact"
+    text, count = teamnotes.brief("Do it.", notes, "share", known=known)
+    assert count == teamnotes.MAX_SHARED
+    assert "old dead end" in text  # fail: survived 15 newer done: lines
+    assert text.count("old dead end") == 1  # deduped out of earlier_notes
+    assert "unique repo fact" in text
+    # Counterfactual: if earlier_notes has ONLY duplicates, its header is dropped too.
+    only_dup, _ = teamnotes.brief("Do it.", notes, "share", known="Earlier:\n- fail (T3, x): old dead end")
+    assert "Earlier:" not in only_dup
+
+
 def test_blind_is_asked_but_not_told_and_off_is_neither():
     text, count = teamnotes.brief("Do it.", [note("secret")], "blind")
     assert count == 0 and "secret" not in text and text.endswith(teamnotes.ASK)

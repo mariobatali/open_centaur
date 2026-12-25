@@ -108,12 +108,12 @@ def test_a_delegate_belongs_to_the_omp_chat_that_wrote_last(monkeypatch, tmp_pat
 
 
 def test_a_chat_moved_twice_keeps_its_first_name(desk):
-    first, second = chat("omp-456a6999", "OMP", ago=9000), chat("gemini-3942dbe0", "Gemini", ago=9000)
-    first["title"], second["title"] = "PENTA: victory", "Take over chat Omp-456a6999"
+    first, second = chat("omp-11aa22bb", "OMP", ago=9000), chat("gemini-33cc44dd", "Gemini", ago=9000)
+    first["title"], second["title"] = "DEMO: bells", "Take over chat Omp-11aa22bb"
     desk.chats += [first, second]
-    assert handover.start("neon", chat="gemini-3942dbe0")["tab"] == "PENTA: victory · neon"
+    assert handover.start("neon", chat="gemini-33cc44dd")["tab"] == "DEMO: bells · neon"
     second["title"] = "Take over chat omp-00000000"  # gone since
-    assert handover.start("neon", chat="gemini-3942dbe0")["tab"].startswith("Take over chat omp-0")
+    assert handover.start("neon", chat="gemini-33cc44dd")["tab"].startswith("Take over chat omp-0")
 
 
 def test_without_a_message_it_catches_up_and_waits(desk):
