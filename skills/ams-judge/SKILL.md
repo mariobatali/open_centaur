@@ -21,7 +21,7 @@ counterfactual cuts undetected wrong edits in half (52.5% → 27.5%).
 - Never skip review and never let the builder self-judge its own work.
 
 ## Step 1: Pick the independent judge (cross-family & Neon-quota-safe)
-Call `orchestrator_capabilities` once per thread when available (Tern & T3 Code). Select a fresh independent judge using the strict model table, quota rules, and provider fallback in `core/FLOW.md`. For Codex review of Gemini diffs, use `gpt-6.3-astra` with `reasoningEffort: "high"` (or `effort: "high"` in Tern); for Claude review, use `opus` with `effort: "medium"` (routine/test-running) or `"high"` (critical); for Gemini review of GPT/Claude diffs, use `gemini-helium` with `high`.
+Call `orchestrator_capabilities` once per thread when available (Tern primary; T3 Code secondary). Select a fresh independent judge using the strict model table, quota rules, and provider fallback in `core/FLOW.md`. For Codex review of Gemini diffs, use `gpt-6.3-astra` with `effort: "high"` (Tern) or `reasoningEffort: "high"` (T3 Code); for Claude review, use `opus` with `effort: "medium"` (routine/test-running) or `"high"` (critical); for Gemini review of GPT/Claude diffs, use `gemini-helium` with `high`.
 
 **Read first, run second.** Start with a `judge_static` review of the diff: it takes minutes. Fix what it finds, then spend one `judge_test` on the fixed version. In a trial on 2026-12-23 (8 bugs hidden in a 200-line change), `astra`, `opus` and `helium` at `high` each found all 8 by reading, in about 80 seconds, plus real bugs nobody had planted. A game or a UI still needs the run: reading can't see how it plays.
 
