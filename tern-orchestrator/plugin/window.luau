@@ -27,6 +27,7 @@ type PaneRecord = {
 	-- Optional (newer records): identify the worker process that owns the pane.
 	worker_pid: number?,
 	worker_gen: string?,
+	state_dir: string,
 }
 
 type Ownership = "owned" | "stale" | "uncertain"
@@ -56,18 +57,28 @@ local STATUS_MARK: { [string]: string } = {
 local MOVED_MARK = "↩"
 local MARK_ORDER = { "●", "◌", "✗", "?", "■", "✓", MOVED_MARK }
 
-local function state_dir(): string
+local function state_dirs(): { string }
 	local env_home = tern.getenv("TERN_ORCH_HOME")
 	if env_home and env_home ~= "" then
-		return env_home
+		return { env_home }
 	end
 	local root = string.gsub(tern.plugin.dir, "[/\\]plugin[/\\]?$", "")
-	return root .. "/.state"
+	local primary = root .. "/.state"
+	local dirs = { primary }
+	-- When bundled inside open_centaur/tern-orchestrator, also watch a sibling standalone
+	-- tern_orchestrator/.state so chats opened before migrating still park and tally cleanly.
+	local parent = string.gsub(root, "[/\\][^/\\]+[/\\]?$", "")
+	local grand = string.gsub(parent, "[/\\][^/\\]+[/\\]?$", "")
+	if grand ~= "" and grand ~= parent then
+		local sibling = grand .. "/tern_orchestrator/.state"
+		if sibling ~= primary then
+			table.insert(dirs, sibling)
+		end
+	end
+	return dirs
 end
 
-local STATE_DIR = state_dir()
-local PANES_DIR = STATE_DIR .. "/panes"
-local MOVED_DIR = STATE_DIR .. "/moved"
+local STATE_DIRS = state_dirs()
 
 local AUTO_CLOSE_DELAY_S = tonumber(tern.getenv("TERN_ORCH_AUTO_CLOSE_S") or "") or 10
 local SETTLE_S = 2
@@ -137,8 +148,16 @@ end
 
 -- Parse and validate a pane record; malformed or foreign files yield nil instead of crashing.
 local function read_record(pane_id: number): PaneRecord?
-	local doc = read_json_file(`{PANES_DIR}/{pane_id}.json`, 16384)
-	if type(doc) ~= "table" then
+	local doc: any = nil
+	local found_dir: string? = nil
+	for _, dir in STATE_DIRS do
+		doc = read_json_file(`{dir}/panes/{pane_id}.json`, 16384)
+		if type(doc) == "table" then
+			found_dir = dir
+			break
+		end
+	end
+	if type(doc) ~= "table" or not found_dir then
 		return nil
 	end
 	local id, provider, label, status, turn = doc.delegate_id, doc.provider, doc.label, doc.status, doc.turn
@@ -168,6 +187,7 @@ local function read_record(pane_id: number): PaneRecord?
 		created_at = opt_number(doc.created_at),
 		worker_pid = opt_number(doc.worker_pid),
 		worker_gen = opt_string(doc.worker_gen),
+		state_dir = found_dir,
 	}
 end
 
@@ -196,7 +216,7 @@ end
 --   "owned":     live metadata (title, tab name, command line, the agent's own command) names this delegate
 --   "uncertain": neither; never group or close it
 local function ownership(cx: WindowCx, pane_id: number, rec: PaneRecord): Ownership
-	local worker = read_json_file(`{STATE_DIR}/jobs/{rec.delegate_id}/worker.json`, 4096)
+	local worker = read_json_file(`{rec.state_dir}/jobs/{rec.delegate_id}/worker.json`, 4096)
 	if type(worker) == "table" and rec.worker_pid ~= nil then
 		-- Only records written by a live worker carry worker_pid, so a mismatch is a real
 		-- contradiction (not the gap between `tern new tab` and the worker starting).
@@ -256,7 +276,7 @@ local function drop_stale_record(pane_id: number, rec: PaneRecord)
 	-- Re-read so we never delete a record that was just rewritten for a different delegate.
 	local now_rec = read_record(pane_id)
 	if now_rec and now_rec.delegate_id == rec.delegate_id and now_rec.turn == rec.turn then
-		pcall(tern.fs.remove, `{PANES_DIR}/{pane_id}.json`)
+		pcall(tern.fs.remove, `{now_rec.state_dir}/panes/{pane_id}.json`)
 		tern.log.info(`orchestrator: removed stale pane record {pane_id} ({rec.delegate_id})`)
 	end
 end
@@ -302,11 +322,20 @@ local function place_key(pane_id: number, rec: PaneRecord): string
 	return `{rec.delegate_id}/{pane_id}`
 end
 
+local function pane_record_exists(pane: string): boolean
+	for _, dir in STATE_DIRS do
+		if file_exists(`{dir}/panes/{pane}.json`) then
+			return true
+		end
+	end
+	return false
+end
+
 local function set_placed(pane_id: number, rec: PaneRecord, yes: boolean)
 	local keys = placed_keys()
 	for key in keys do
 		local pane = string.match(key, "/(%d+)$")
-		if pane == nil or not file_exists(`{PANES_DIR}/{pane}.json`) then
+		if pane == nil or not pane_record_exists(pane) then
 			keys[key] = nil
 		end
 	end
@@ -315,7 +344,7 @@ local function set_placed(pane_id: number, rec: PaneRecord, yes: boolean)
 end
 
 local function shut_down(rec: PaneRecord): boolean
-	return file_exists(`{STATE_DIR}/jobs/{rec.delegate_id}/shutdown`)
+	return file_exists(`{rec.state_dir}/jobs/{rec.delegate_id}/shutdown`)
 end
 
 -- Who leads a pane's delegates now: its chat may have been moved on, more than once.
@@ -377,31 +406,39 @@ end
 local function sync_moved(cx: WindowCx, live: { [number]: boolean }): boolean
 	local next_moved: { [number]: number } = {}
 	local function moved_on(pane_id: number): boolean
-		return file_exists(`{MOVED_DIR}/{pane_id}.json`)
-	end
-	local ok, files = pcall(tern.fs.list, MOVED_DIR)
-	for _, file in if ok and type(files) == "table" then files else {} do
-		local old = tonumber(string.match(tostring(file), "^(%d+)%.json$") or "")
-		local path = `{MOVED_DIR}/{file}`
-		local doc = if old then read_json_file(path, 4096) else nil
-		if not old or type(doc) ~= "table" or type(doc.to) ~= "number" or type(doc.at) ~= "number" then
-			continue
-		end
-		local late = os.time() - doc.at > MOVE_WITHIN_S
-		if not live[old] then
-			if live[doc.to] or moved_on(doc.to) then
-				next_moved[old] = doc.to -- closed, but its delegates still have a lead
-			elseif late then
-				pcall(tern.fs.remove, path)
+		for _, dir in STATE_DIRS do
+			if file_exists(`{dir}/moved/{pane_id}.json`) then
+				return true
 			end
-			continue
 		end
-		if live[doc.to] and not doc.placed and not late and cards_enabled and park_old_lead(cx, old, doc.to) then
-			doc.placed = true
-			pcall(tern.fs.write, path, tern.json.encode(doc))
-		end
-		if (live[doc.to] or moved_on(doc.to)) and not cx.session:tab_of(old) then
-			next_moved[old] = doc.to
+		return false
+	end
+	for _, dir in STATE_DIRS do
+		local moved_dir = dir .. "/moved"
+		local ok, files = pcall(tern.fs.list, moved_dir)
+		for _, file in if ok and type(files) == "table" then files else {} do
+			local old = tonumber(string.match(tostring(file), "^(%d+)%.json$") or "")
+			local path = `{moved_dir}/{file}`
+			local doc = if old then read_json_file(path, 4096) else nil
+			if not old or type(doc) ~= "table" or type(doc.to) ~= "number" or type(doc.at) ~= "number" then
+				continue
+			end
+			local late = os.time() - doc.at > MOVE_WITHIN_S
+			if not live[old] then
+				if live[doc.to] or moved_on(doc.to) then
+					next_moved[old] = doc.to -- closed, but its delegates still have a lead
+				elseif late then
+					pcall(tern.fs.remove, path)
+				end
+				continue
+			end
+			if live[doc.to] and not doc.placed and not late and cards_enabled and park_old_lead(cx, old, doc.to) then
+				doc.placed = true
+				pcall(tern.fs.write, path, tern.json.encode(doc))
+			end
+			if (live[doc.to] or moved_on(doc.to)) and not cx.session:tab_of(old) then
+				next_moved[old] = doc.to
+			end
 		end
 	end
 	moved = next_moved
@@ -800,15 +837,15 @@ end)
 local function close_delegate_pane(cx: WindowCx, pane_id: number, rec: PaneRecord)
 	done_since[pane_id] = nil
 	verified[pane_id] = nil
-	pcall(tern.fs.write, `{STATE_DIR}/jobs/{rec.delegate_id}/shutdown`, "")
-	pcall(tern.fs.remove, `{PANES_DIR}/{pane_id}.json`)
+	pcall(tern.fs.write, `{rec.state_dir}/jobs/{rec.delegate_id}/shutdown`, "")
+	pcall(tern.fs.remove, `{rec.state_dir}/panes/{pane_id}.json`)
 	pcall(function()
 		cx.layout:close(pane_id)
 	end)
 end
 
 local function next_turn_queued(rec: PaneRecord): boolean
-	return file_exists(`{STATE_DIR}/jobs/{rec.delegate_id}/turn-{rec.turn + 1}/spec.json`)
+	return file_exists(`{rec.state_dir}/jobs/{rec.delegate_id}/turn-{rec.turn + 1}/spec.json`)
 end
 
 -- Last-moment checks before a raw close: fresh record from disk, same delegate and turn, an

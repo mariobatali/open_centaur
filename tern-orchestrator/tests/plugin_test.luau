@@ -449,4 +449,25 @@ for _ in h.kv.placed do
 end
 check("saved for live panes only", kept, 1)
 
+-- Nested plugin also parks delegates written by an older sibling standalone tern_orchestrator.
+tern.plugin.dir = "C:/ws/open_centaur/tern-orchestrator/plugin"
+start()
+h.titles[25] = "↳ ● claude · legacy (claude-25)"
+h.files["C:/ws/tern_orchestrator/.state/panes/25.json"] = {
+	delegate_id = "claude-25",
+	pane = 25,
+	parent_pane = LEAD,
+	provider = "claude",
+	label = "legacy",
+	status = "running",
+	turn = 1,
+	created_at = 25,
+}
+new_tab(25, 1)
+h.on.pane_created({}, cx)
+seconds(1)
+check("sibling state parked", cards(), "25")
+check("sibling state tallied", titles(), "●1  lead")
+tern.plugin.dir = "C:/orch/plugin"
+
 real_print(if failures == 0 then "ok" else `{failures} failed`)
