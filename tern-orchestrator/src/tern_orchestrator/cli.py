@@ -137,7 +137,7 @@ def _upsert_mcp(mcp_list: list[Any], entry: dict[str, Any]) -> list[Any]:
 
 def _plugin_targets() -> list[tuple[str, str, Path]]:
     nested_limits = _REPO_ROOT.parent / "tern-plugins" / "limits"
-    sibling_limits = _REPO_ROOT.parent / "centaur_style" / "tern-plugins" / "limits"
+    sibling_limits = _REPO_ROOT.parent / "open_centaur" / "tern-plugins" / "limits"
     limits_dir = nested_limits if nested_limits.is_dir() else sibling_limits
     return [
         ("orchestrator", "Delegate Tabs", _REPO_ROOT / "plugin"),

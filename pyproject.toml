@@ -1,5 +1,5 @@
 [project]
-name = "centaur-style"
+name = "open-centaur"
 version = "2.0.0"
 description = "Centaur Orchestration: shared rules, skills, live board, and Tern MCP orchestrator for Claude, Codex, and Gemini subscriptions"
 readme = "README.md"
@@ -7,11 +7,11 @@ requires-python = ">=3.12"
 dependencies = []
 
 [project.scripts]
-centaur = "centaur_style.cli:main"
+centaur = "open_centaur.cli:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["centaur_style"]
+packages = ["open_centaur"]

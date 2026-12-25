@@ -5,9 +5,9 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from centaur_style import board, machine, rules, skills, theme, wiki
-from centaur_style.paths import detect_profile, get_home, get_profile_dir, get_repo_root, get_workspace_root
-from centaur_style.sys1 import ollama_available
+from open_centaur import board, machine, rules, skills, theme, wiki
+from open_centaur.paths import detect_profile, get_home, get_profile_dir, get_repo_root, get_workspace_root
+from open_centaur.sys1 import ollama_available
 
 
 def _step(title: str) -> None:

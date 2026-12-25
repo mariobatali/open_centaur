@@ -8,8 +8,8 @@ import re
 import subprocess
 from pathlib import Path, PureWindowsPath
 
-from centaur_style.fsutil import create_dir_link, is_link, norm_path, read_link_target, unlink_non_recursive
-from centaur_style.paths import (
+from open_centaur.fsutil import create_dir_link, is_link, norm_path, read_link_target, unlink_non_recursive
+from open_centaur.paths import (
     check_not_linked_worktree,
     expand_home_path,
     get_home,
@@ -18,7 +18,7 @@ from centaur_style.paths import (
     join_rel,
     omp_installed,
 )
-from centaur_style.report import Audit, status
+from open_centaur.report import Audit, status
 
 SCHEMA_VERSION = 4
 DEFAULT_OMP_TARGET = "~/.omp/agent/skills"

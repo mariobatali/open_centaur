@@ -3,7 +3,7 @@
 **Centaur Orchestration** (`open_centaur`) lets you orchestrate **Claude Code**, **Codex**, and **Antigravity (`agy` / Gemini)** side by side on your existing flat-rate subscriptions (**Claude Pro**, **ChatGPT Plus**, **Google AI Pro**) — primarily inside **[Tern](https://github.com/stencil-hq/tern)** on desktop and phone, with secondary support for **OMP (`oh-my-pi`)** and **T3 Code**.
 
 It ships as one cohesive repo:
-- **`centaur` CLI** (`centaur_style/`, pure Python 3.12+ stdlib only): syncs one rulebook and skill set into every CLI's home folder, routes tasks by live quota, builds a live git/agent board, shares typed `NOTES:` across apps, and hands chats off between models.
+- **`centaur` CLI** (`open_centaur/`, pure Python 3.12+ stdlib only): syncs one rulebook and skill set into every CLI's home folder, routes tasks by live quota, builds a live git/agent board, shares typed `NOTES:` across apps, and hands chats off between models.
 - **[`tern-orchestrator/`](./tern-orchestrator)** (optional sub-package, `mcp>=2.3.0`): stdio MCP server + **Delegate Tabs** plugin that spawns helpers as parked Tern cards, checks quotas, shares notes (while keeping judges blind), wakes leads asynchronously, and moves running chats between leads.
 - **[`tern-plugins/`](./tern-plugins)**: four optional Tern workspace pages (**Sessions**, **Usage Limits**, **Usage History**, **Updates**) for desktop and phone.
 
@@ -106,7 +106,7 @@ uv run centaur sys1 --image shot.png --noul "Is the text legible?"
 ```
 
 ## Repository layout
-- `centaur_style/`: pure-stdlib Python package behind the `centaur` CLI (module map in [`AGENTS.md`](./AGENTS.md))
+- `open_centaur/`: pure-stdlib Python package behind the `centaur` CLI (module map in [`AGENTS.md`](./AGENTS.md))
 - `core/`: portable `FLOW.md`, `routes.toml`, and `skills.json`
 - `skills/`: the three local skills (`ams-debate`, `ams-judge`, `playtest-round`)
 - [`tern-orchestrator/`](./tern-orchestrator): optional stdio MCP orchestrator (`mcp>=2.3.0`, own `pyproject.toml`) + Delegate Tabs plugin

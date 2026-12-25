@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from centaur_style import bootstrap, cli, fsutil, paths, rules, skills
+from open_centaur import bootstrap, cli, fsutil, paths, rules, skills
 
 
 class HarnessTests(unittest.TestCase):

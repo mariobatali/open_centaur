@@ -7,9 +7,9 @@ import re
 from pathlib import Path
 from typing import Any
 
-from centaur_style import quota as quota_mod
-from centaur_style.paths import get_repo_root
-from centaur_style.routes import load_routes, parse_ref
+from open_centaur import quota as quota_mod
+from open_centaur.paths import get_repo_root
+from open_centaur.routes import load_routes, parse_ref
 
 ROUTES_BEGIN = "<!-- ROUTES:BEGIN generated from core/routes.toml -->"
 ROUTES_END = "<!-- ROUTES:END -->"

@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from centaur_style import agents, board, cli, paths, playtest
+from open_centaur import agents, board, cli, paths, playtest
 
 DAY = 86400
 
@@ -562,7 +562,7 @@ class CommandTests(Space):
 
     def test_another_program_reads_utf8(self):
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8")}
-        code = "from centaur_style import cli; cli._dispatch = lambda _: print('832\u00d7468 \u2192'); cli.main([])"
+        code = "from open_centaur import cli; cli._dispatch = lambda _: print('832\u00d7468 \u2192'); cli.main([])"
         done = subprocess.run([sys.executable, "-c", code], capture_output=True, cwd=Path(cli.__file__).parents[1], env=env, stdin=subprocess.DEVNULL)
         self.assertEqual(done.stdout.decode("utf-8").strip(), "832\u00d7468 \u2192", done.stderr)
 

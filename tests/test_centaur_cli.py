@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
-from centaur_style import bootstrap, cli, fsutil, paths, route_text, routes, routing, rules, skills
+from open_centaur import bootstrap, cli, fsutil, paths, route_text, routes, routing, rules, skills
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -303,7 +303,7 @@ class BootstrapTests(unittest.TestCase):
         script = """
 import sys
 from unittest.mock import patch
-from centaur_style import bootstrap, cli
+from open_centaur import bootstrap, cli
 
 assert sys.stdout.encoding == 'cp1252'
 assert sys.flags.utf8_mode == 0
@@ -343,8 +343,8 @@ with (
     def test_bootstrap_check_aggregates_failures_and_exits_nonzero(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            with patch("centaur_style.bootstrap.rules.sync_rules", return_value=1), patch(
-                "centaur_style.bootstrap.skills.sync_skills", return_value=1
+            with patch("open_centaur.bootstrap.rules.sync_rules", return_value=1), patch(
+                "open_centaur.bootstrap.skills.sync_skills", return_value=1
             ), patch.object(bootstrap, "ollama_available", return_value=False):
                 rc = bootstrap.run_bootstrap(
                     check=True,

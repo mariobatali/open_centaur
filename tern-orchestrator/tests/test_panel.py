@@ -41,7 +41,7 @@ def test_nested_inside_open_centaur_finds_routes_and_keeps_workspace_outside_git
 
 
 def test_a_worktree_far_from_the_registry_finds_it_through_the_main_checkout(tmp_path, monkeypatch):
-    routes = tmp_path / "ws" / "centaur_style" / "core" / "routes.toml"
+    routes = tmp_path / "ws" / "open_centaur" / "core" / "routes.toml"
     routes.parent.mkdir(parents=True)
     routes.write_text("", encoding="utf-8")
     tree = tmp_path / "t3" / "worktrees" / "tern_orchestrator" / "x"

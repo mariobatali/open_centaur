@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from centaur_style import updates
+from open_centaur import updates
 
 LOG = """\
 2026 INFO main tern: daemon started path=x

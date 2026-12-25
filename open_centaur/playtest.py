@@ -16,8 +16,8 @@ from datetime import datetime
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from centaur_style.fsutil import atomic_write_text
-from centaur_style.report import status
+from open_centaur.fsutil import atomic_write_text
+from open_centaur.report import status
 
 STATUSES = ("done", "your call", "in progress", "not started", "skipped")
 COLUMNS = ["#", "Lines", "Note (owner's words, trimmed)", "Status", "Commit", "See or hear"]

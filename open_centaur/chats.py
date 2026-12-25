@@ -25,8 +25,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-from centaur_style.agents import BAD_DATA, one_line, same_folder
-from centaur_style.board import _git, ago
+from open_centaur.agents import BAD_DATA, one_line, same_folder
+from open_centaur.board import _git, ago
 
 DAYS = 14
 BUDGET = 48_000  # characters, about 12,000 tokens; T3's own handoffs run from 6,000 to 61,000

@@ -16,7 +16,7 @@ from datetime import date
 from pathlib import Path
 from typing import IO
 
-from centaur_style.fsutil import atomic_write_text, is_link
+from open_centaur.fsutil import atomic_write_text, is_link
 
 LINK = re.compile(r"\[\[([^\[\]\n]+)\]\]")
 SLUG = re.compile(r"[a-z0-9][a-z0-9_.-]*")

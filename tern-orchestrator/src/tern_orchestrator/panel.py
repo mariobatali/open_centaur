@@ -1,4 +1,4 @@
-"""The model panel, read from centaur_style/core/routes.toml so model IDs live in one place.
+"""The model panel, read from open_centaur/core/routes.toml so model IDs live in one place.
 
 If that file is missing or broken, delegates still start: Claude falls back to the CLI's own
 `opus` alias, and Codex and agy to whatever model their CLI defaults to.
@@ -49,9 +49,9 @@ def routes_path() -> Path | None:
     for idx in (2, 3):
         if len(here.parents) > idx:
             extra.extend(main_checkout(here.parents[idx]))
-    # Nested in open_centaur (`<repo>/core/routes.toml`), or beside a sibling `centaur_style/` checkout.
+    # Nested in open_centaur (`<repo>/core/routes.toml`), or beside a sibling `open_centaur/` checkout.
     for folder in (*here.parents, *extra):
-        for rel in (("core", "routes.toml"), ("centaur_style", "core", "routes.toml")):
+        for rel in (("core", "routes.toml"), ("open_centaur", "core", "routes.toml")):
             candidate = folder.joinpath(*rel)
             if candidate.is_file():
                 return candidate

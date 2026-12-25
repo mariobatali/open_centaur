@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from centaur_style import chats, cli, fsutil
+from open_centaur import chats, cli, fsutil
 from tests.test_board import git
 
 NOW = 1_800_000_000.0

@@ -5,7 +5,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
-from centaur_style import sys1
+from open_centaur import sys1
 
 
 def run_cli(args, reply):

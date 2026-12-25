@@ -3,7 +3,7 @@
 This repo (`open_centaur`) is the single source of truth for **Centaur Orchestration** — primarily **Tern + 3 subscriptions (Claude, Codex, Gemini)**, with secondary support for **OMP (`oh-my-pi`)** and **T3 Code**.
 
 ## What lives here
-- `centaur_style/`: pure-stdlib Python `>=3.12` package. The CLI is still `centaur` (`uv run centaur ...`).
+- `open_centaur/`: pure-stdlib Python `>=3.12` package. The CLI is still `centaur` (`uv run centaur ...`).
   - `paths.py`: repo/workspace/toolchains roots (`CENTAUR_TOOLCHAINS_ROOT` or `../_toolchains`), profile lookup (`CENTAUR_PROFILES_DIR` -> `profiles.local/` -> `profiles/`) and detection, `join_rel` for manifest paths, linked-worktree guard.
   - `fsutil.py`: the only place that touches links: symlink/junction detection, non-recursive unlink, directory links, atomic text writes.
   - `report.py`: `status()` lines and `Audit`, the one check-vs-install policy (check records drift, install raises).
@@ -33,7 +33,7 @@ This repo (`open_centaur`) is the single source of truth for **Centaur Orchestra
 - `core/skills.json`: manifest for all 6 global skills (`ams-debate`, `ams-judge`, `playtest-round`, `socratic-tutor`, `avoid-ai-writing`, `extract-taste`).
 - `profiles/example-windows/`: generic Windows Tern/T3 profile template (keep personal profiles in gitignored `profiles.local/` or `$CENTAUR_PROFILES_DIR`).
 - `profiles/linux-server/`: headless Linux + OMP (`oh-my-pi`) overlay.
-- `tern-orchestrator/`: optional stdio MCP server (`tern-orch`) + Delegate Tabs plugin (`plugin/window.luau`) with its own `pyproject.toml` (`mcp>=2.3.0`) so `centaur_style/` stays stdlib-only. Reads `core/routes.toml` through `panel.py` and keeps `.tern_worktrees` / `.tern_handoffs` beside this repo.
+- `tern-orchestrator/`: optional stdio MCP server (`tern-orch`) + Delegate Tabs plugin (`plugin/window.luau`) with its own `pyproject.toml` (`mcp>=2.3.0`) so `open_centaur/` stays stdlib-only. Reads `core/routes.toml` through `panel.py` and keeps `.tern_worktrees` / `.tern_handoffs` beside this repo.
 - `tern-plugins/`: the `sessions`, `limits`, `history` and `updates` plugins for Tern (Luau, Node). Not part of the Python package or `bootstrap`. They must stay free of private paths and projects: a private plugin adds its own cards and pages through files (see their READMEs).
 - `docs/`: `ARCHITECTURE.md`, `PLAYBOOK.md`, `WIKI.md`, and the SVG figures (`overview.svg` is the README's: keep it readable on a phone).
 

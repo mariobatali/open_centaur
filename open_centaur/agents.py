@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from centaur_style.quota import run_probe
+from open_centaur.quota import run_probe
 
 STATES = ("working", "waiting", "open", "done", "stopped", "failed")  # waiting: for the owner. open: idle, not closed
 RECENT_S = 12 * 3600  # how far back finished work and notes count

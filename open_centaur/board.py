@@ -17,9 +17,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from centaur_style import playtest
-from centaur_style.agents import Agent, Found, one_line, same_folder
-from centaur_style.paths import join_rel
+from open_centaur import playtest
+from open_centaur.agents import Agent, Found, one_line, same_folder
+from open_centaur.paths import join_rel
 
 RECENT_S = 14 * 86400  # an unfinished branch older than this is only counted
 LEFT_S = 86400  # loose files on a finished branch, untouched for this long, are leftovers and not work

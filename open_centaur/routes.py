@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-from centaur_style.paths import get_repo_root
+from open_centaur.paths import get_repo_root
 
 SUPPORTED_RUNTIMES = ("tern", "t3")
 T3_ROLES = frozenset({"implementation", "research", "review", "design", "test", "general"})

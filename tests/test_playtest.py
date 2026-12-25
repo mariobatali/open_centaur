@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from centaur_style import cli, playtest
+from open_centaur import cli, playtest
 
 NOTES = "played it!!\n\n- shield sound: less chime | more sub\n- enemy speed??\n- menu glow\n"
 TODO = "not started | | "

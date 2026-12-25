@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from centaur_style import quota as quota_mod
-from centaur_style.routes import SUPPORTED_RUNTIMES, load_routes, parse_ref, validate_routes
+from open_centaur import quota as quota_mod
+from open_centaur.routes import SUPPORTED_RUNTIMES, load_routes, parse_ref, validate_routes
 
 Efforts = dict[str, set[str] | list[str] | tuple[str, ...]] | None
 

@@ -6,9 +6,9 @@ import json
 import re
 from pathlib import Path
 
-from centaur_style import machine as machine_mod
-from centaur_style.fsutil import atomic_write_text, is_link
-from centaur_style.paths import (
+from open_centaur import machine as machine_mod
+from open_centaur.fsutil import atomic_write_text, is_link
+from open_centaur.paths import (
     check_not_linked_worktree,
     detect_profile,
     get_home,
@@ -18,9 +18,9 @@ from centaur_style.paths import (
     get_workspace_root,
     omp_installed,
 )
-from centaur_style.report import Audit, status
-from centaur_style.route_text import sync_flow_routes
-from centaur_style.routes import load_routes, panel
+from open_centaur.report import Audit, status
+from open_centaur.route_text import sync_flow_routes
+from open_centaur.routes import load_routes, panel
 
 MARKER = "CENTAUR"
 # Older installs wrote these names; they are still recognized and replaced in place.
@@ -83,7 +83,7 @@ def compose_rules(
         edit_hint = "edit core/FLOW.md"
 
     begin = (
-        f"<!-- {MARKER}:BEGIN generated from centaur_style (profile: {prof}); "
+        f"<!-- {MARKER}:BEGIN generated from open_centaur (profile: {prof}); "
         f"{edit_hint}, then run uv run centaur sync-rules -->"
     )
     return prof, f"{begin}\n{body}\n<!-- {MARKER}:END -->"

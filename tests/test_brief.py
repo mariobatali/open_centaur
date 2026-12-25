@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-from centaur_style import agents, brief, wiki
+from open_centaur import agents, brief, wiki
 from tests.test_board import CommandTests as _Commands
 from tests.test_board import git
 

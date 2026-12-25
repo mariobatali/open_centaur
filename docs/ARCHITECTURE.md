@@ -24,14 +24,14 @@
 
 | Node | Models / Runtime | Purpose | Source |
 |---|---|---|---|
-| **Shared Core** | `core/FLOW.md` (<= 10 KB), 6 skills, `centaur bootstrap` | One synced rulebook + portability spine across `~/.gemini`, `~/.codex`, `~/.claude`, and `~/.omp`. | [`core/FLOW.md`](../core/FLOW.md), [`bootstrap.py`](../centaur_style/bootstrap.py) |
+| **Shared Core** | `core/FLOW.md` (<= 10 KB), 6 skills, `centaur bootstrap` | One synced rulebook + portability spine across `~/.gemini`, `~/.codex`, `~/.claude`, and `~/.omp`. | [`core/FLOW.md`](../core/FLOW.md), [`bootstrap.py`](../open_centaur/bootstrap.py) |
 | **Runtime Lanes** | **Tern** (primary: `tern-orchestrator` MCP + Delegate Tabs cards) · OMP (same MCP) · T3 Code (secondary: `t3-code` MCP) | Interchangeable hosts reading the same synced rules/skills, with `tern/` (and `t3/`) worktree isolation. | [`tern-orchestrator/`](../tern-orchestrator), [`core/FLOW.md`](../core/FLOW.md) |
 | **1 · Conductor** | `gemini-4-neon (high)` (4–6 turns budget) or Partner Lead | Plans, picks AMS topology, runs `ams-debate`, commits `round N:`, holds 1 final verdict on high-stakes merges. | [`skills/ams-debate/SKILL.md`](../skills/ams-debate/SKILL.md) |
 | **2 · Builders** | `gpt-6.3-astra` (`low`/`med`/`high`) · `opus` (`low`/`med`/`high`) · fallback `helium` (`low`/`med`) | Effort-tiered parallel coding, `REVISE` repairs, and verbose scans in isolated git worktrees (API keys stripped). | [`core/FLOW.md`](../core/FLOW.md) |
 | **3 · Independent Judge** | Fresh cross-family judge (`helium (high)` on GPT/Claude; `gpt-6.3-astra` / `opus` (`high`) on Gemini) | Audits raw diffs, reruns decisive checks, and tests >=1 counterfactual before merge (`notes="blind"`). | [`skills/ams-judge/SKILL.md`](../skills/ams-judge/SKILL.md) |
-| **4 · Visual & Local Gate** | `centaur sys1` (`Ollama gemma4:12b`) → `gpt-6.3-astra` / `opus` (`med`/`high`) + `extract-taste` | Local `$0` single-token logprob pre-filter (abstains on weak logprobs) + A/B visual critique. | [`sys1.py`](../centaur_style/sys1.py) |
-| **Live picture & notes** | `centaur status` · `centaur brief` · `centaur wiki add` | Who is on which branch in any app, task-relevant `NOTES:` (with recent `fail:` protected; never sent to judges), and sourced wiki lessons. Computed on each call. | [`board.py`](../centaur_style/board.py), [`brief.py`](../centaur_style/brief.py), [`wiki.py`](../centaur_style/wiki.py) |
-| **Handoff & Workspace** | `chat_handoff` · `centaur chats` · `centaur chat <id>` · `tern-plugins/` | Move a running chat across models/apps in auto mode (old tab parks as a card); monitor sessions, quotas, history, and updates from desktop or phone. | [`chats.py`](../centaur_style/chats.py), [`tern-plugins/`](../tern-plugins) |
+| **4 · Visual & Local Gate** | `centaur sys1` (`Ollama gemma4:12b`) → `gpt-6.3-astra` / `opus` (`med`/`high`) + `extract-taste` | Local `$0` single-token logprob pre-filter (abstains on weak logprobs) + A/B visual critique. | [`sys1.py`](../open_centaur/sys1.py) |
+| **Live picture & notes** | `centaur status` · `centaur brief` · `centaur wiki add` | Who is on which branch in any app, task-relevant `NOTES:` (with recent `fail:` protected; never sent to judges), and sourced wiki lessons. Computed on each call. | [`board.py`](../open_centaur/board.py), [`brief.py`](../open_centaur/brief.py), [`wiki.py`](../open_centaur/wiki.py) |
+| **Handoff & Workspace** | `chat_handoff` · `centaur chats` · `centaur chat <id>` · `tern-plugins/` | Move a running chat across models/apps in auto mode (old tab parks as a card); monitor sessions, quotas, history, and updates from desktop or phone. | [`chats.py`](../open_centaur/chats.py), [`tern-plugins/`](../tern-plugins) |
 
 ## Project Memory
 

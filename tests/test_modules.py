@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from centaur_style import cli, fsutil, report, skills, sys1, theme
+from open_centaur import cli, fsutil, report, skills, sys1, theme
 
 
 class AuditTests(unittest.TestCase):

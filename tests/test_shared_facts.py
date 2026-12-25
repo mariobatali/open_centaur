@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from centaur_style import cli, machine, quota, route_text, routes, routing, rules
+from open_centaur import cli, machine, quota, route_text, routes, routing, rules
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -142,8 +142,8 @@ class QuotaProbeTests(unittest.TestCase):
 
 class MachineTests(unittest.TestCase):
     def workspace(self, tmp, facts=None):
-        """A fake workspace: <tmp>/centaur_style checkout, <tmp>/notes.md, and a `demo` profile."""
-        repo = Path(tmp) / "centaur_style"
+        """A fake workspace: <tmp>/open_centaur checkout, <tmp>/notes.md, and a `demo` profile."""
+        repo = Path(tmp) / "open_centaur"
         profile = repo / "profiles.local" / "demo"
         profile.mkdir(parents=True)
         (repo / "core").mkdir()

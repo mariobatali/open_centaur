@@ -6,8 +6,8 @@ import filecmp
 import shutil
 from pathlib import Path
 
-from centaur_style.fsutil import is_link
-from centaur_style.report import Audit, status
+from open_centaur.fsutil import is_link
+from open_centaur.report import Audit, status
 
 
 def theme_dirs(profile_dir: Path | None, home: Path) -> tuple[Path, Path] | None:

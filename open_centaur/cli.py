@@ -12,7 +12,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from centaur_style import __version__, agents, board, bootstrap, brief, chats, machine, paths, playtest, quota, route_text, routes, routing, rules, skills, sys1, updates, wiki
+from open_centaur import __version__, agents, board, bootstrap, brief, chats, machine, paths, playtest, quota, route_text, routes, routing, rules, skills, sys1, updates, wiki
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -20,7 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="centaur",
         description="One rulebook and skill set for Gemini, Codex, and Claude agents (Tern, T3 Code, OMP)",
     )
-    ap.add_argument("--version", action="version", version=f"centaur_style {__version__}")
+    ap.add_argument("--version", action="version", version=f"open_centaur {__version__}")
     sub = ap.add_subparsers(dest="command", required=True)
 
     profile = argparse.ArgumentParser(add_help=False)
