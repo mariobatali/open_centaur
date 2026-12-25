@@ -44,6 +44,8 @@ class PortabilityTests(unittest.TestCase):
 
         public_docs = [
             REPO_ROOT / "README.md",
+            REPO_ROOT / "tern-orchestrator" / "README.md",
+            REPO_ROOT / "tern-orchestrator" / "AGENTS.md",
             *sorted((REPO_ROOT / "docs").glob("*.md")),
             *sorted((REPO_ROOT / "skills").glob("*/SKILL.md")),
         ]

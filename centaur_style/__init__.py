@@ -1,3 +1,3 @@
-"""Centaur Style: one rulebook and skill set for Gemini, Codex, and Claude agents."""
+"""Centaur Orchestration: one rulebook, skill set, and MCP orchestrator for Gemini, Codex, and Claude agents."""
 
 __version__ = "1.9.0"

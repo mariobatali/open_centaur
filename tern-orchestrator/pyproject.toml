@@ -1,0 +1,28 @@
+[project]
+name = "tern-orchestrator"
+version = "0.1.0"
+description = "Stdio MCP server that lets Claude, Codex and Antigravity chats in Tern delegate work to each other"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=2.3.0",
+]
+
+[project.scripts]
+tern-orch = "tern_orchestrator.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100

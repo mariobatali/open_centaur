@@ -1,8 +1,8 @@
-# Open Centaur: one rulebook for Gemini, Codex, and Claude agents
+# Centaur Orchestration: multi-agent rules, skills, and MCP orchestrator
 
-**Open Centaur** is a small control plane for people who run several coding agents side by side. It keeps one set of global rules and skills in git and installs them into each agent's home folder, so Gemini (Antigravity), GPT (Codex), Claude, and OMP (`oh-my-pi`) all work from the same playbook. It runs under **Tern**, **T3 Code** on Windows, and **OMP** on Windows or headless Linux.
+**Centaur Orchestration** (`open_centaur`) is a small control plane and orchestrator for people who run several coding agents side by side. It keeps one set of global rules and skills in git and installs them into each agent's home folder, so Gemini (Antigravity), GPT (Codex), Claude, and OMP (`oh-my-pi`) all work from the same playbook. It runs under **Tern**, **T3 Code** on Windows, and **OMP** on Windows or headless Linux.
 
-It is pure Python (3.12+, stdlib only, run through `uv`), has no server or database, and every check mode is read-only.
+The `centaur` CLI is pure Python (3.12+, stdlib only, run through `uv`), has no server or database, and every check mode is read-only. The optional [`tern-orchestrator/`](./tern-orchestrator) sub-package adds the stdio MCP server and Delegate Tabs plugin for Tern and OMP.
 
 ![You say what you want. A lead in OMP, Tern or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for OMP and Tern, t3-code for T3 Code. Any lead can take over another lead's chat, in any app. Builders work side by side, a different model judges, and you have the last look. Every answer ends in notes, which Centaur passes to the next lead and builders along with the same rules, board and wiki.](docs/overview.svg)
 
@@ -19,7 +19,7 @@ One lead agent plans and hands out the work, builders do it in separate git work
 
 For example, in Tern, Gemini (`agy`) can lead, hand the build to GPT (`codex`) over MCP, then hand the diff to Claude to judge. Or Claude leads and calls `agy` and `codex` the same way.
 
-Delegates don't delegate further, so there is always one lead. Both MCP servers run on your own machine. `t3-code` comes with T3 Code; `tern-orchestrator` is a separate project and isn't in this repo. In an app with no way to delegate, agents skip the delegation rules and work alone.
+Delegates don't delegate further, so there is always one lead. Both MCP servers run on your own machine. `t3-code` comes with T3 Code; `tern-orchestrator` is included right here in [`tern-orchestrator/`](./tern-orchestrator) as an optional sub-package (keeping the core `centaur` CLI stdlib-only). In an app with no way to delegate, agents skip the delegation rules and work alone.
 
 What keeps them in step, whichever app they're in:
 - **Routing:** `centaur route` picks the model, effort and fallback for each kind of task, and skips providers that are low on quota if your profile names a quota command.
@@ -46,8 +46,9 @@ What keeps them in step, whichever app they're in:
 - **`centaur wiki`**: optional lookup, lint and note-adding for a private Markdown wiki.
 - **`centaur sys1`**: optional local yes/no gate on a screenshot, using Ollama `gemma4:12b`, that abstains when unsure.
 
-## Tern plugins
-[`tern-plugins/`](./tern-plugins) has four pages for Tern on the desktop and phone: **Sessions** (every running agent, who needs you, and resuming a chat when its limit resets), **Usage Limits** (how much of each subscription is used), **Usage History** (cost and tokens over weeks and months) and **Updates** (keeps the agent apps current and gives your phone Tern's newest Android build). They are optional, `bootstrap` doesn't touch them, and each is linked with one `tern plugin link`.
+## Tern plugins and orchestrator
+- [`tern-orchestrator/`](./tern-orchestrator): optional stdio MCP server + **Delegate Tabs** plugin that lets Claude, Codex, and Antigravity (`agy`) chats in Tern and OMP delegate to each other as parked cards, share typed notes, check live quotas, and hand chats off between leads (`uv sync --directory tern-orchestrator && uv run --directory tern-orchestrator tern-orch setup`).
+- [`tern-plugins/`](./tern-plugins): four pages for Tern on the desktop and phone — **Sessions** (every running agent, who needs you, and resuming a chat when its limit resets), **Usage Limits** (how much of each subscription is used), **Usage History** (cost and tokens over weeks and months) and **Updates** (keeps the agent apps current and gives your phone Tern's newest Android build). They are optional, `bootstrap` doesn't touch them, and each is linked with one `tern plugin link`.
 
 ## What `bootstrap` touches
 | Target | What happens |
@@ -118,6 +119,7 @@ uv run centaur sys1 --image screenshot.png --noul "Is the text legible?"
 - `core/FLOW.md`, `core/skills.json`: portable rules and the skill manifest
 - `skills/`: the five local skills (AMS, playtest rounds, workspace health)
 - `profiles/`: `example-windows` template and `linux-server` overlay
+- [`tern-orchestrator/`](./tern-orchestrator): optional stdio MCP orchestrator (`mcp>=2.3.0`, own `pyproject.toml`) + Delegate Tabs Tern plugin
 - [`tern-plugins/`](./tern-plugins): the Sessions, Usage Limits, Usage History and Updates pages for Tern
 - `docs/`: [`ARCHITECTURE.md`](./docs/ARCHITECTURE.md), [`PLAYBOOK.md`](./docs/PLAYBOOK.md), [`WIKI.md`](./docs/WIKI.md), and the SVG figures
 - `tests/`: unit tests
@@ -132,6 +134,7 @@ uv run centaur check
 The tests also block personal home-directory paths from shipping in the rules, overlays, and figures, and keep `core/FLOW.md` under 10 KB.
 
 ## Changelog
+- **1.10.0**: Renamed the public brand from **Centaur Style** to **Centaur Orchestration** (keeping the `centaur` CLI and `centaur_style` Python package name for compatibility). Added [`tern-orchestrator/`](./tern-orchestrator) as a self-contained optional sub-package (stdio MCP server + Delegate Tabs plugin) with portable path resolution and doc-leak guards.
 - **1.9.0**: `centaur chats` and `centaur chat`: a lead in any app can take over a chat from any other. `agents_command` may name delegates' `sessions`, which are left out.
 - **1.8.0**: The repo is now `open_centaur`; old links and clones still work, and the Python package, the `centaur` command and the installed "Centaur Style" rules keep their names. One picture across apps. `centaur status` shows open branches, who is on each in Tern, T3 Code and OMP, loose files and the round's notes. `centaur brief` adds recent `NOTES` from every app and the wiki's notes on a topic. `centaur wiki add` saves a sourced lesson, and lint names files, branches and commits that no longer exist. Profiles can set `agents_command` and `closed_worktrees`.
 - **1.7.0**: Shorter rules: what a delegate needs comes first, the rest is marked for leads. Delegates end with `NOTES:` lines that leads pass on, except to judges and isolated explorers. `ams-judge` reads the diff first and runs the tests once. `centaur wiki` finds a page from every repo named in its source. `routing.py` split into `routes.py`, `routing.py` and `route_text.py` with identical output.

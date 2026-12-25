@@ -1,0 +1,10 @@
+/* Subtle styling for tern_orchestrator's native TSP chat delegate surfaces. */
+
+.sf-main[data-surface='orch'] [data-chat-part='notice'] {
+	opacity: 0.72;
+	font-size: 11.5px;
+}
+
+.sf-dock[data-surface='orch'] [data-chat-part='hud'] {
+	padding: 4px 8px;
+}

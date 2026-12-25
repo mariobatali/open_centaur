@@ -1,4 +1,4 @@
-# Single mutable registry for Centaur Style model bindings and deterministic routing.
+# Single mutable registry for Centaur Orchestration model bindings and deterministic routing.
 # Edit model IDs or effort tiers here, then run `uv run centaur sync-rules`.
 schema = 1
 

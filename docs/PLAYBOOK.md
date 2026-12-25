@@ -1,12 +1,12 @@
-# Centaur Style Playbook
+# Centaur Orchestration Playbook
 
 Practical patterns for running the **strict 5-model, 3-family panel** — **Google Pro (Antigravity: `gemini-4-neon` + `gemini-helium`)**, **ChatGPT Plus (Codex: `gpt-6.3-astra`)**, and **Claude Pro (`opus` + `sonnet` 5.6)** — across **Tern**, **Windows T3 Code**, and **Linux OMP (`oh-my-pi`)**, grounded in **Agent Management Science (AMS)**. The rules agents follow live in [`core/FLOW.md`](../core/FLOW.md); this page is for you.
 
 ## 1. 5-Model Effort-Tiered Panel & Quota Preservation
-Stick strictly to `gemini-4-neon`, `gemini-helium`, `gpt-6.3-astra`, and Claude `opus` / `sonnet` (5.6) — vary **effort** (`low` / `medium` / `high`) by task instead of switching models. Use `gemini-4-neon (high)` as a thin conductor (4–6 turns per milestone). Delegate verbose scans and trace triage at `low` (`sonnet`, `gpt-6.3-astra`, or `gemini-helium`). Route routine coding, `REVISE` repairs, and standard `eyecheck` to `gpt-6.3-astra (medium)` or `opus (medium)` (with `gemini-helium (medium)` as fallback). Escalate to `high` (`gpt-6.3-astra` or `opus`) for tricky slices, complex `ams-debate`, dense `eyecheck`, and cross-family judging of Gemini diffs. Use `gemini-helium (high)` as the default cross-family judge on GPT/Claude diffs to save Neon quota. [Centaur Style](../core/FLOW.md)
+Stick strictly to `gemini-4-neon`, `gemini-helium`, `gpt-6.3-astra`, and Claude `opus` / `sonnet` (5.6) — vary **effort** (`low` / `medium` / `high`) by task instead of switching models. Use `gemini-4-neon (high)` as a thin conductor (4–6 turns per milestone). Delegate verbose scans and trace triage at `low` (`sonnet`, `gpt-6.3-astra`, or `gemini-helium`). Route routine coding, `REVISE` repairs, and standard `eyecheck` to `gpt-6.3-astra (medium)` or `opus (medium)` (with `gemini-helium (medium)` as fallback). Escalate to `high` (`gpt-6.3-astra` or `opus`) for tricky slices, complex `ams-debate`, dense `eyecheck`, and cross-family judging of Gemini diffs. Use `gemini-helium (high)` as the default cross-family judge on GPT/Claude diffs to save Neon quota. [Centaur Orchestration](../core/FLOW.md)
 
 ## 2. Agent Management Science (AMS) topologies
-Instead of forcing every task through one rigid pattern, the lead declares a **Topology** in the `✦ Centaur Style` dispatch header based on coupling and risk:
+Instead of forcing every task through one rigid pattern, the lead declares a **Topology** in the `✦ Centaur Orchestration` dispatch header based on coupling and risk:
 
 | Topology | When to use | Why (AMS finding) |
 |---|---|---|
@@ -32,7 +32,7 @@ Managed via [`core/skills.json`](../core/skills.json) and linked with `uv run ce
 T3 Code supports custom themes (placed in `<profile>/theme/`) paired with compact celestial `✦ / ◈ / ◇ / ↳ / ✧` dispatch headers.
 
 ## 5. How to talk to it
-- **Just describe what you want.** The lead picks the mode + AMS topology and prints the `✦ Centaur Style` header before starting. Say **"wait"** to stop it.
+- **Just describe what you want.** The lead picks the mode + AMS topology and prints the `✦ Centaur Orchestration` header before starting. Say **"wait"** to stop it.
 - **Optional overrides:** `flow:quick`, `flow:debate`, `flow:build`, `flow:eyecheck`, `flow:rsi`.
 
 ## 6. Project memory

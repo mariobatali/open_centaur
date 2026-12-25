@@ -1,4 +1,4 @@
-# Open Centaur: architecture
+# Centaur Orchestration: architecture
 
 **Gemini (Antigravity / `agy`), OpenAI (Codex), Claude, and OMP (`oh-my-pi`)** share one portable rulebook and eight skills across **Tern**, **Windows T3 Code**, and **Linux compute servers**.
 

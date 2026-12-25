@@ -1,4 +1,4 @@
-# Centaur Style: global rules for every agent
+# Centaur Orchestration: global rules for every agent
 
 For Gemini (`agy`/`antigravity`), GPT (`codex`) and Claude (`claude`/`claudeAgent`) in **T3 Code, Tern and OMP**. Repo `AGENTS.md` wins where more specific. With no orchestration MCP/tool, skip delegation rules.
 
@@ -7,7 +7,7 @@ For Gemini (`agy`/`antigravity`), GPT (`codex`) and Claude (`claude`/`claudeAgen
 ## Working with the owner
 - Creative lead: short, lowercase prompts; `"continue"`/`"go ahead"` approves. Don't ask about typos: act, then show the result.
 - Visual/audio work is judged by looking and listening; `"tests pass"` is not done.
-- After any change, say what is live vs needs reload/new chat/restart and the shortest steps to try it (app/device/tab). Flag risks to running sessions before suggesting a restart.
+- After any change, say what is live vs needs reload/new chat/restart and shortest steps to try it (app/device/tab). Flag risks to running sessions before a restart.
 - 5+ playtest or feedback notes at once: use `playtest-round`. A note is done only when `centaur playtest check` passes.
 - End user-visible changes with one copy-paste verification command and the specific difference to look, listen or feel for.
 
@@ -65,9 +65,9 @@ Inferred; `flow:build|eyecheck|debate|quick|rsi` overrides.
 - In `debate`, A/B `eyecheck` or stuck bugs, isolate explorers (no peer reading, no lead anchoring), synthesize preserving disagreements, then commit and prune dead ends before building.
 
 ### Dispatch header
-Print it after `orchestrator_capabilities` (leaving out exhausted/unavailable providers). Use shorthand model names, never bare provider names (`codex`, `claude`, `agy`):
+Print after `orchestrator_capabilities` (skip unavailable providers). Use shorthand model names, never bare provider names (`codex`, `claude`, `agy`):
 ```text
-✦ Centaur Style · <mode> (<Tern|T3|OMP>, <trigger>)
+✦ Centaur Orchestration · <mode> (<Tern|T3|OMP>, <trigger>)
 ◈ Lead: <neon|helium|astra|opus> (<effort>) — <quota/fit tip> · <size: light|moderate|heavy> · est. Neon turns: <n>
 ◇ Topology: <single|parallel-worktrees|staged-pipeline|decoupled-explore> · Partner: <neon|helium|astra|opus>
 ↳ Delegates (<n>):

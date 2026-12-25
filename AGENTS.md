@@ -1,6 +1,6 @@
-# Open Centaur: control plane
+# Centaur Orchestration: control plane
 
-This repo is the single source of truth for the **Centaur Style** setup across **Tern**, **Windows T3 Code** (`example-windows` or a private profile) and **Linux OMP (`oh-my-pi`)** (`linux-server`).
+This repo (`open_centaur`) is the single source of truth for **Centaur Orchestration** across **Tern**, **Windows T3 Code** (`example-windows` or a private profile) and **Linux OMP (`oh-my-pi`)** (`linux-server`).
 
 ## What lives here
 - `centaur_style/`: pure-stdlib Python `>=3.12` package. The CLI is still `centaur` (`uv run centaur ...`).
@@ -33,6 +33,7 @@ This repo is the single source of truth for the **Centaur Style** setup across *
 - `core/skills.json`: manifest for all 8 global skills.
 - `profiles/example-windows/`: generic Windows T3 Code profile template (keep personal profiles in gitignored `profiles.local/` or `$CENTAUR_PROFILES_DIR`).
 - `profiles/linux-server/`: headless Linux + OMP (`oh-my-pi`) overlay.
+- `tern-orchestrator/`: optional stdio MCP server (`tern-orch`) + Delegate Tabs plugin (`plugin/window.luau`) with its own `pyproject.toml` (`mcp>=2.3.0`) so `centaur_style/` stays stdlib-only. Reads `core/routes.toml` through `panel.py` and keeps `.tern_worktrees` / `.tern_handoffs` beside this repo.
 - `tern-plugins/`: the `sessions`, `limits`, `history` and `updates` plugins for Tern (Luau, Node). Not part of the Python package or `bootstrap`. They must stay free of private paths and projects: a private plugin adds its own cards and pages through files (see their READMEs).
 - `docs/`: `ARCHITECTURE.md`, `PLAYBOOK.md`, `WIKI.md`, and the SVG figures (`overview.svg` is the README's: keep it readable on a phone).
 
@@ -53,6 +54,7 @@ Keep check modes read-only and console diagnostics safe on legacy Windows encodi
 
 ```bash
 uv run python -m unittest discover -s tests -v
+uv run --directory tern-orchestrator pytest
 node --test tern-plugins/history/history.test.mjs
 node tern-plugins/sessions/test.mjs   # needs luau on PATH or in LUAU
 uv run centaur check
