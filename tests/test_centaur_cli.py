@@ -25,8 +25,8 @@ class PortabilityTests(unittest.TestCase):
         figures = {
             "overview.svg": ("You", "Lead", "Builders", "Judge", "Tern", "T3 Code", "OMP", "local model", "tern-orchestrator MCP", "t3-code MCP", "Live board", "every answer ends in notes", "Notes + wiki"),
             "control_plane_sync.svg": ("uv run centaur <cmd>", "sync-rules", "centaur status", "centaur brief", f"({len(manifest['skills'])} skills)"),
-            "architecture.svg": ("gemini-4-neon (high)", "gpt-6.3-astra", "opus 5.6", "helium (high)", "harness-rsi",
-                                 "centaur status", "centaur brief", "centaur wiki add"),
+            "architecture.svg": ("gemini-4-neon (high)", "gpt-6.3-astra", "opus 5.6", "helium (high)",
+                                 "centaur status", "centaur brief", "centaur wiki add", "centaur chats"),
         }
         leak_tokens = ("C:\\Users", "C:/Users", "F:\\", "F:/", "Z:\\", "Z:/", "/Users/", "/home/")
         for filename, expected_substrings in figures.items():
@@ -62,7 +62,7 @@ class PortabilityTests(unittest.TestCase):
         for check_path in (
             REPO_ROOT / "core" / "FLOW.md",
             REPO_ROOT / "skills" / "ams-judge" / "SKILL.md",
-            REPO_ROOT / "skills" / "harness-rsi" / "SKILL.md",
+            REPO_ROOT / "skills" / "ams-debate" / "SKILL.md",
         ):
             raw = check_path.read_text(encoding="utf-8")
             for retired in retired_models:
@@ -214,6 +214,36 @@ class SkillsTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 fsutil.unlink_non_recursive(junction)
             rmdir.assert_called_once()
+
+    def test_a_skill_that_left_the_manifest_is_unlinked_and_nothing_else_is(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, home = Path(tmp) / "repo", Path(tmp) / "home"
+            for name in ("kept", "dropped"):
+                (repo / "skills" / name).mkdir(parents=True)
+                (repo / "skills" / name / "SKILL.md").write_text(f"---\nname: {name}\n---\n", encoding="utf-8")
+            (repo / "core").mkdir()
+            manifest = {"schemaVersion": 4, "targets": ["~/.claude/skills"], "ompTarget": "",
+                        "skills": [{"name": "kept", "type": "local", "localPath": "skills/kept"}]}
+            (repo / "core" / "skills.json").write_text(json.dumps(manifest), encoding="utf-8")
+            root, other = home / ".claude" / "skills", Path(tmp) / "elsewhere" / "theirs"
+            other.mkdir(parents=True)
+            (root / "own-folder").mkdir(parents=True)
+            fsutil.create_dir_link(root / "dropped", repo / "skills" / "dropped")
+            fsutil.create_dir_link(root / "theirs", other)
+            sync = {"repo_root": repo, "home": home, "guard_worktree": False}
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(skills.sync_skills(check=True, **sync), 1)
+            self.assertIn("RETIRED", out.getvalue())
+            self.assertTrue(fsutil.is_link(root / "dropped"), "a check changes nothing")
+
+            # its folder is usually gone by then, which leaves a dangling link
+            (repo / "skills" / "dropped" / "SKILL.md").unlink()
+            (repo / "skills" / "dropped").rmdir()
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(skills.sync_skills(**sync), 0)
+                self.assertEqual(skills.sync_skills(check=True, **sync), 0)
+            self.assertEqual(sorted(p.name for p in root.iterdir()), ["kept", "own-folder", "theirs"])
+            self.assertTrue(other.is_dir())
 
     def test_skills_sync_check_non_recursive_unlink_and_omp_wiring(self):
         with tempfile.TemporaryDirectory() as tmp:

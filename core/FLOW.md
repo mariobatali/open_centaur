@@ -1,6 +1,6 @@
 # Centaur Orchestration: global rules for every agent
 
-For Gemini (`agy`/`antigravity`), GPT (`codex`) and Claude (`claude`/`claudeAgent`) in **T3 Code, Tern and OMP**. Repo `AGENTS.md` wins where more specific. With no orchestration MCP/tool, skip delegation rules.
+For Gemini (`agy`), GPT (`codex`) and Claude (`claude`) in **Tern** (primary), **OMP** and **T3 Code**. Repo `AGENTS.md` wins where more specific. With no orchestration MCP/tool, skip delegation rules.
 
 **If another agent briefed you, you are a delegate:** do the work yourself; don't delegate, route or print a dispatch header. Skip the **Leads only** part, but still read the machine profile after it, if any. Unless the brief says otherwise, end your answer with `NOTES:` and up to 5 lines a teammate on this job would need, each `fact:` (you checked it), `fail:` (didn't work, and why) or `done:`.
 
@@ -56,7 +56,7 @@ T3 Code (`centaur route <task> --runtime t3`): **`neon`**=`antigravity/gemini-4-
 - **T3 Code:** `delegate_task` with `target`, `isolation` and `role` from `centaur route <task> --runtime t3 --json`; keep `runtimeMode` inherited. `t3_thread_*`, `t3/` worktrees.
 
 ### Modes and topology
-Inferred; `flow:build|eyecheck|debate|quick|rsi` overrides.
+Inferred; `flow:build|eyecheck|debate|quick` overrides.
 - **`quick`** (small/single-file): do it directly, no delegates.
 - **`build`**: topology → execute → checks → `ams-judge` → fix real findings yourself.
 - **`eyecheck`** (UI/VFX/shaders/HUD/layout): `$0` `centaur sys1` (`gemma4:12b`) pre-filter, then deterministic screenshots or A/B judged side by side by the `eyecheck` row models.
@@ -81,9 +81,9 @@ Print after `orchestrator_capabilities` (skip unavailable providers). Use shorth
 
 ### Rounds and context
 - Commit approved rounds as `round N: <what changed>` (`t3/` or `tern/` worktrees). Push at milestones or when asked.
-- **Catch up** once before substantial work with `centaur brief "<keywords>"`: open branches, who is on each in any app, loose files, what agents just noted, and the wiki. If another agent is at work on your branch, ask the owner first. When asked what's going on or left, run `centaur status [repo]`. Details: `t3_thread_search`/`t3_thread_read` (T3), `delegate_status` (Tern), `git log`. No `AGENT_HANDOFF` docs unless asked.
+- **Catch up** once before substantial work with `centaur brief "<keywords>"`: open branches, who is on each in any app, loose files, what agents just noted, and the wiki. If another agent is at work on your branch, ask the owner first. When asked what's going on or left, run `centaur status [repo]`. Details: `delegate_status` (Tern), `t3_thread_search`/`t3_thread_read` (T3), `git log`. No `AGENT_HANDOFF` docs unless asked.
 - **Save a repeatable lesson** with `centaur wiki add "<lesson>" --source "<commit or test>"`. Skip routine chatter; hard rules go in the repo's `AGENTS.md`.
 - **Take over a chat** from any app or model ("pick up X"): find it with `centaur chats`, read all of `centaur chat <id>`, carry on. To pass yours on: `chat_handoff` in Tern, elsewhere give the owner its id.
 - Suggest a fresh thread that takes this one over at ~15–20 Neon turns (~30 partner) or at milestones.
-- Code, `routes.toml` and git are the truth; wiki, notes and the optional OMP `sharpshooter` index are evidence to check. `harness-rsi` keeps its own ledgers.
-- Global skills: `ams-debate`, `ams-judge`, `harness-rsi`, `playtest-round`, `workspace-health`, `socratic-tutor`, `avoid-ai-writing`, `extract-taste`.
+- Code, `routes.toml` and git are the truth; wiki, notes and the optional OMP `sharpshooter` index are evidence to check.
+- Global skills: `ams-debate`, `ams-judge`, `playtest-round`, `socratic-tutor`, `avoid-ai-writing`, `extract-taste`.

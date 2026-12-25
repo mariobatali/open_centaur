@@ -1,6 +1,6 @@
 # Tern plugins
 
-Four pages for [Tern](https://tern.sh) that work on the desktop and in the phone app:
+Four pages for [Tern](https://github.com/stencil-hq/tern) that work on the desktop and in the phone app:
 
 | Folder | Page | What it shows |
 |---|---|---|

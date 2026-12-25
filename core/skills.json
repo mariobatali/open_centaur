@@ -21,22 +21,10 @@
       "description": "Agent Management Science (AMS) independent cross-family diff/visual audit and counterfactual verification."
     },
     {
-      "name": "harness-rsi",
-      "type": "local",
-      "localPath": "skills/harness-rsi",
-      "description": "Harness² × AMS recursive self-improvement loop (INV/DOM propose, blind contrastive probe/select, confounded-safe reflection in a git ledger)."
-    },
-    {
       "name": "playtest-round",
       "type": "local",
       "localPath": "skills/playtest-round",
       "description": "Turns the owner's playtest notes into a script-checked list: done with a clip, the owner's call, or not started."
-    },
-    {
-      "name": "workspace-health",
-      "type": "local",
-      "localPath": "skills/workspace-health",
-      "description": "Read-only weekly workspace health, disk headroom, worktree/cache, git hygiene, and bloat-prevention scorecard."
     },
     {
       "name": "socratic-tutor",

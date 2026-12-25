@@ -1,7 +1,7 @@
 [project]
 name = "centaur-style"
-version = "1.9.0"
-description = "One rulebook and skill set for Gemini, Codex, and Claude agents across Tern, T3 Code (Windows), and OMP / oh-my-pi (Linux)"
+version = "2.0.0"
+description = "Centaur Orchestration: shared rules, skills, live board, and Tern MCP orchestrator for Claude, Codex, and Gemini subscriptions"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []

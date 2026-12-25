@@ -146,6 +146,23 @@ def _link(link_path: Path, src: Path, audit: Audit) -> None:
     status("linked", f"{link_path} -> {src.resolve()}")
 
 
+def _unlink_retired(root: Path, names: set[str], local_root: Path, audit: Audit) -> None:
+    """Remove links into this repo's skills folder for skills the manifest no longer has. Anything else is left alone."""
+    if not root.is_dir():
+        return
+    for link in sorted(root.iterdir()):
+        if link.name in names or not is_link(link):
+            continue
+        target = read_link_target(link)
+        if not target or norm_path(Path(target).parent) != norm_path(local_root):
+            continue
+        if audit.check:
+            audit.problem("RETIRED", f"{link} (no longer in core/skills.json)")
+            continue
+        unlink_non_recursive(link)
+        status("unlinked", f"{link} (no longer in core/skills.json)")
+
+
 def sync_skills(
     check: bool = False,
     update: bool = False,
@@ -178,4 +195,7 @@ def sync_skills(
             continue
         for root in target_roots:
             _link(root / skill["name"], src, audit)
+    names = {skill["name"] for skill in manifest["skills"]}
+    for root in target_roots:
+        _unlink_retired(root, names, r_root / "skills", audit)
     return audit.exit_code()

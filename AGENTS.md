@@ -1,6 +1,6 @@
 # Centaur Orchestration: control plane
 
-This repo (`open_centaur`) is the single source of truth for **Centaur Orchestration** across **Tern**, **Windows T3 Code** (`example-windows` or a private profile) and **Linux OMP (`oh-my-pi`)** (`linux-server`).
+This repo (`open_centaur`) is the single source of truth for **Centaur Orchestration** — primarily **Tern + 3 subscriptions (Claude, Codex, Gemini)**, with secondary support for **OMP (`oh-my-pi`)** and **T3 Code**.
 
 ## What lives here
 - `centaur_style/`: pure-stdlib Python `>=3.12` package. The CLI is still `centaur` (`uv run centaur ...`).
@@ -15,7 +15,7 @@ This repo (`open_centaur`) is the single source of truth for **Centaur Orchestra
   - `chats.py`: `centaur chats` and `centaur chat`, every app's saved chats read from its own files, and the handoff made from one. Only the workspace's chats, never thinking or tool output. Every text goes through `clean` before it is cut. A new app needs a lister and a reader.
   - `updates.py`: `centaur updates`, what is behind and which tools may be updated while they run. The `updates` plugin only draws it.
   - `machine.py`: the profile's optional `machine.json` (repos, active branches, push policy, `quota_command`, `agents_command`) and the `GENERATED` blocks rendered from it.
-  - `skills.py`: links 5 local + 3 upstream git skills from `core/skills.json` into every provider's skills folder.
+  - `skills.py`: links 3 local + 3 upstream git skills from `core/skills.json` into every provider's skills folder.
   - `theme.py`: copies a profile's `theme/` into `~/.t3/userdata/themes`.
   - `playtest.py`: `centaur playtest new|check`, the list behind the `playtest-round` skill. Checks read git, files and the test command, never an agent's claim.
   - `wiki.py`: deterministic Markdown lookup, lint (also names files, branches and commits that are gone) and `add`, the only command that writes to the wiki. Keep private content and `wiki.path` in the external profile repo.
@@ -30,8 +30,8 @@ This repo (`open_centaur`) is the single source of truth for **Centaur Orchestra
 - A fact that can change (model, branch, repo, quota) lives in `core/routes.toml` or `machine.json`. Generate or read it everywhere else; never type it twice.
 - Stdlib only. Keep `core/FLOW.md` <= 10 KB (enforced by tests).
 - `core/FLOW.md`: 100% portable global rules (≤ 10 KB; zero machine-specific paths).
-- `core/skills.json`: manifest for all 8 global skills.
-- `profiles/example-windows/`: generic Windows T3 Code profile template (keep personal profiles in gitignored `profiles.local/` or `$CENTAUR_PROFILES_DIR`).
+- `core/skills.json`: manifest for all 6 global skills (`ams-debate`, `ams-judge`, `playtest-round`, `socratic-tutor`, `avoid-ai-writing`, `extract-taste`).
+- `profiles/example-windows/`: generic Windows Tern/T3 profile template (keep personal profiles in gitignored `profiles.local/` or `$CENTAUR_PROFILES_DIR`).
 - `profiles/linux-server/`: headless Linux + OMP (`oh-my-pi`) overlay.
 - `tern-orchestrator/`: optional stdio MCP server (`tern-orch`) + Delegate Tabs plugin (`plugin/window.luau`) with its own `pyproject.toml` (`mcp>=2.3.0`) so `centaur_style/` stays stdlib-only. Reads `core/routes.toml` through `panel.py` and keeps `.tern_worktrees` / `.tern_handoffs` beside this repo.
 - `tern-plugins/`: the `sessions`, `limits`, `history` and `updates` plugins for Tern (Luau, Node). Not part of the Python package or `bootstrap`. They must stay free of private paths and projects: a private plugin adds its own cards and pages through files (see their READMEs).
@@ -39,7 +39,7 @@ This repo (`open_centaur`) is the single source of truth for **Centaur Orchestra
 
 ## Project memory
 
-Durable standing rules & decisions live in git (+ private wiki) and commit history; optional local OMP session index via `sharpshooter` (evidence only, git/checkout wins). Catch up with `t3_thread_search`, `t3_thread_read`, and `git log`. Keep hillclimb ledgers as defined by `harness-rsi`.
+Durable standing rules & decisions live in git (+ private wiki) and commit history; optional local OMP session index via `sharpshooter` (evidence only, git/checkout wins). Catch up with `centaur brief`, `delegate_status` (Tern), `t3_thread_search`/`t3_thread_read` (T3), and `git log`.
 
 ## Keeping a private T3 manifest true
 If your private profile keeps a `t3_manifest.json`, never hand-edit it to describe a change you hope happened. After any T3 project, script, or theme change, regenerate it:
