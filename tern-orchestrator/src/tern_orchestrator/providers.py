@@ -185,7 +185,8 @@ def build_command(
     if provider == "codex":
         # `exec resume` has no --sandbox of its own, so every option goes before it.
         argv += ["exec", "--json", "--sandbox", "read-only" if read_only else "workspace-write"]
-        argv += ["--no-subagents"]  # delegates don't delegate; also ~1,300 tokens
+        if not resume:
+            argv += ["--no-subagents"]  # delegates don't delegate; retained on resume (~1,300 tokens)
         # Nobody can answer an approval here: a blocked command goes back to the model instead.
         argv += ["-c", "approval_policy=never"]
         # An enabled=false key alone is an invalid transport on hosts without this server.

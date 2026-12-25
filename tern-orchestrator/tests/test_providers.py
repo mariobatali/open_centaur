@@ -66,7 +66,8 @@ def test_codex_command():
 def test_codex_resume_puts_options_before_the_subcommand():
     argv, _ = build("codex", resume="id-1", effort="low", in_git=False)
     assert argv[-3:] == ["resume", "id-1", "-"]
-    assert argv.index("--sandbox") < argv.index("--no-subagents") < argv.index("resume")
+    assert "--no-subagents" not in argv  # Codex 0.180+ rejects --no-subagents on resume; retained from turn 1
+    assert argv.index("--sandbox") < argv.index("resume")
     assert argv.index("--skip-git-repo-check") < argv.index("resume")
 
 
