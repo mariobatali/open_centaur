@@ -159,11 +159,61 @@ local STOPS: { [string]: string } = {
 	codex = "^you've hit your usage limit%. [^\r\n]*https://chatgpt%.com/[^\r\n]* or try again at [%w ,:]+%.$",
 }
 
+local function is_tern_stat(seg: string): boolean
+	if string.match(seg, "^%d+%.?%d*[hms]$") or string.match(seg, "^%d+m%s+%d+%.?%d*s$") or string.match(seg, "^%d+h%s+%d+m$") then
+		return true
+	end
+	if string.match(seg, "^%d+%.?%d*[kmbt]?%s+tok$") or string.match(seg, "^%d+%.?%d*%s+tok/s$") then
+		return true
+	end
+	if string.match(seg, "^%$%d+%.?%d*%s+this%s+turn$") then
+		return true
+	end
+	return false
+end
+
+-- Tern ACP appends a turn-stats footer ("· 51m 27s · 08:27 PM") to last_message.
+local function strip_tern_footer(line: string): string
+	local head = string.match(line, "^(.-)%s+\xc2\xb7%s+%d%d:%d%d%s+[ap]m$")
+	if not head then
+		return line
+	end
+	local stripped = false
+	while true do
+		local before, seg = string.match(head, "^(.-)%s+\xc2\xb7%s+([^\xc2\xb7]+)$")
+		if not before or not seg or not is_tern_stat(seg) then
+			break
+		end
+		head = before
+		stripped = true
+	end
+	return if stripped then head else line
+end
+
 local function stop_line(provider: string?, text: string?): string?
 	local pattern = if provider then STOPS[provider] else nil
+	if not pattern then
+		return nil
+	end
 	local line = string.gsub(string.lower(text or ""), "\xe2\x80\x99", "'")
+	line = string.gsub(line, "%s+", " ")
 	line = string.match(line, "^%s*(.-)%s*$") or ""
-	return if pattern and #line <= 400 and string.match(line, pattern) then line else nil
+	if line == "" or #line > 700 then
+		return nil
+	end
+	line = strip_tern_footer(line)
+	local before, after = string.match(line, "^(.-)%s+request failed %-?%d+%s+(.+)$")
+	if before and after then
+		if string.match(before, pattern) and string.match(after, pattern) then
+			return after
+		end
+		return nil
+	end
+	local only_err = string.match(line, "^request failed %-?%d+%s+(.+)$")
+	if only_err then
+		return if string.match(only_err, pattern) then only_err else nil
+	end
+	return if string.match(line, pattern) then line else nil
 end
 
 function M.is_stop(provider: string?, text: string?): boolean

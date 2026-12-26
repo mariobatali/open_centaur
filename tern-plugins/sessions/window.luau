@@ -118,8 +118,7 @@ load_schedule()
 -- Provider and model names
 ---------------------------------------------------------------------------
 
-local function provider_of(model: string?, command: string?): string?
-	local s = string.lower((model or "") .. " " .. (command or ""))
+local function provider_from_text(s: string): string?
 	if string.find(s, "codex", 1, true) or string.find(s, "gpt", 1, true) or string.find(s, "astra", 1, true) then
 		return "codex"
 	end
@@ -136,8 +135,28 @@ local function provider_of(model: string?, command: string?): string?
 	return nil
 end
 
-local function short_model(model: string?, command: string?): string?
-	local s = string.lower((model or "") .. " " .. (command or ""))
+-- Check Tern ACP's `--typed=<cli>` flag first, then the reported model, and only fall back to the
+-- full command line so handoff prompts ("Take over chat gemini-...") never override the real CLI.
+local function provider_of(model: string?, command: string?): string?
+	local cmd = string.lower(command or "")
+	local typed = string.match(cmd, "%-%-typed=([%w_%-]+)")
+	if typed then
+		local p = provider_from_text(typed)
+		if p then
+			return p
+		end
+	end
+	local m = string.lower(model or "")
+	if m ~= "" then
+		local p = provider_from_text(m)
+		if p then
+			return p
+		end
+	end
+	return provider_from_text(cmd)
+end
+
+local function short_model_from_text(s: string): string?
 	if string.find(s, "astra", 1, true) or string.find(s, "codex", 1, true) then
 		return "astra"
 	elseif string.find(s, "neon", 1, true) then
@@ -151,7 +170,26 @@ local function short_model(model: string?, command: string?): string?
 	elseif string.find(s, "omp", 1, true) then
 		return "omp"
 	end
-	return model or command
+	return nil
+end
+
+local function short_model(model: string?, command: string?): string?
+	local m = string.lower(model or "")
+	if m ~= "" then
+		local sm = short_model_from_text(m)
+		if sm then
+			return sm
+		end
+	end
+	local cmd = string.lower(command or "")
+	local typed = string.match(cmd, "%-%-typed=([%w_%-]+)")
+	if typed then
+		local sm = short_model_from_text(typed)
+		if sm then
+			return sm
+		end
+	end
+	return short_model_from_text(cmd) or model or command
 end
 
 local function is_gemini(provider: string?, model: string?): boolean

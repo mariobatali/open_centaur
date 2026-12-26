@@ -39,6 +39,22 @@ check("time: none", limits.inline_reset("all done", NOON) == nil)
 
 check("auto: 5h", limits.auto_reset("claude", CLAUDE_5H, USED_5H, NOON) == at(23, 12, 40))
 check("auto: spaces around it are fine", limits.auto_reset("claude", CLAUDE_5H .. "\n", USED_5H, NOON) == at(23, 12, 40))
+local CLAUDE_5H_ACP = CLAUDE_5H .. "\nRequest failed -32003\n" .. CLAUDE_5H .. " · 51m 27s · 08:27 PM"
+local CLAUDE_5H_ACP_SHORT = CLAUDE_5H .. " Request failed -32003 " .. CLAUDE_5H .. " · 2.7s · 08:56 PM"
+local CLAUDE_5H_ERR_ONLY = "Request failed -32003 " .. CLAUDE_5H .. " · 2.7s · 08:56 PM"
+check("auto: Tern ACP error + footer", limits.auto_reset("claude", CLAUDE_5H_ACP, USED_5H, NOON) == at(23, 12, 40))
+check("auto: Tern ACP short duration footer", limits.auto_reset("claude", CLAUDE_5H_ACP_SHORT, USED_5H, NOON) == at(23, 12, 40))
+check("auto: Tern ACP error-only + footer", limits.auto_reset("claude", CLAUDE_5H_ERR_ONLY, USED_5H, NOON) == at(23, 12, 40))
+check("auto: prose inside fake footer still rejected", limits.auto_reset("claude", CLAUDE_5H .. " · 2.7s · I switched models · 08:56 PM", USED_5H, NOON) == nil)
+check("auto: prose before Request failed still rejected", limits.auto_reset("claude", "The banner says: " .. CLAUDE_5H .. " Request failed -32003 " .. CLAUDE_5H, USED_5H, NOON) == nil)
+check("provider: --typed=claude beats handoff prompt mentioning gemini",
+	provider_of("Opus 5.6", "tern acp '--typed=claude' --model opus 'Take over chat gemini-10cd212a'") == "claude")
+check("provider: --typed=agy beats handoff prompt mentioning codex and claude",
+	provider_of("Gemini Neon", "tern acp '--typed=agy' --model gemini-4-neon 'Take over chat codex-123 and claude-456'") == "antigravity")
+check("provider: model beats prompt without --typed",
+	provider_of("Opus 5.6", "claude 'Take over chat gemini-10cd212a'") == "claude")
+check("short_model: model beats handoff prompt mentioning codex",
+	short_model("Opus 5.6", "tern acp '--typed=claude' 'Take over chat codex-123'") == "opus")
 check("auto: another provider's error", limits.auto_reset("codex", CLAUDE_5H, USED_5H, NOON) == nil)
 check("auto: Gemini never", limits.auto_reset("antigravity", CLAUDE_5H, USED_5H, NOON) == nil)
 check("auto: provider unknown", limits.auto_reset(nil, CLAUDE_5H, USED_5H, NOON) == nil)
