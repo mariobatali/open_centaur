@@ -74,10 +74,10 @@ Print after `orchestrator_capabilities` (skip unavailable providers). Use shorth
   1. <neon|helium|astra|opus|sonnet> (<effort>, worktree|shared): <scope>
 ✧ Judge: <neon|helium|astra|opus> (independent diff + counterfactual check)
 ```
-**The owner must see it in full**, quota numbers included, before the first delegate or substantial solo work, and again whenever models or delegates change. Text between tool calls may reach them only as a one-line summary, so:
-- **T3:** send it with `send_to_user`, then start (owner says `"wait"` to stop).
-- **Tern with delegates:** end your turn with the header and ask for a go or other models. After the go, run the whole plan, judge included; ask again only if a model must change (hard gates still apply).
-- **OMP, or solo work in Tern:** print it, keep going, and repeat it at the top of your final reply.
+**The owner must see it in full** (with quotas) before delegates or substantial solo work, and whenever models change. Mid-turn text may collapse to one line, so:
+- **Tern (delegates, multi-part/multi-file solo work, or quota fallback):** run `centaur route` first—never go solo to skip routing or the go—end your turn with the header + short plan before editing/spawning, and ask for a go. Once approved, run the whole plan (judge included); re-ask only on model changes or hard gates.
+- **Tern `quick` (small single-concern edit), or OMP:** print it, keep going, repeat at top of final reply.
+- **T3:** `send_to_user`, then start (`"wait"` stops).
 
 ### Rounds and context
 - Commit approved rounds as `round N: <what changed>` (`t3/` or `tern/` worktrees). Push at milestones or when asked.
