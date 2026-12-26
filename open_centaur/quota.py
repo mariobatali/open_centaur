@@ -3,6 +3,7 @@
 The probe prints one JSON object keyed by the provider names in core/routes.toml:
     {"claude": {"available": true, "session_used": 48.0, "week_used": 4.0, "problem": null}, ...}
 `session_used` / `week_used` are percentages of the short and weekly windows, or null when unknown.
+An optional `reason` says why a provider is out: "ok", "exhausted", "no_login" or "probe_failed".
 A missing, slow or broken probe never blocks routing: callers get None and route without quota.
 """
 
@@ -78,7 +79,24 @@ def _clean(data: Any) -> dict[str, dict[str, Any]] | None:
             "problem": str(reading["problem"]) if reading.get("problem") else None,
             **used,
         }
+        if isinstance(reading.get("reason"), str):
+            out[str(provider)]["reason"] = reading["reason"]
     return out or None
+
+
+def _worth_keeping(data: dict[str, dict[str, Any]]) -> bool:
+    """Whether a reading describes the account, not the shell that asked.
+
+    A sandboxed shell sees no logins. Cached, that would shut every provider out for the next caller too.
+    """
+    readings = data.values()
+    if any("reason" in r for r in readings):
+        return all(
+            r.get("reason") == "exhausted" or (r["available"] and r.get("reason") not in ("no_login", "probe_failed"))
+            for r in readings
+        )
+    # A probe that gives no reasons: some sign that it reached at least one account.
+    return any(r["available"] or r["session_used"] is not None or r["week_used"] is not None for r in readings)
 
 
 def read_quota(command: list[str] | None, cwd: Path, *, now: float | None = None) -> dict[str, dict[str, Any]] | None:
@@ -98,7 +116,7 @@ def read_quota(command: list[str] | None, cwd: Path, *, now: float | None = None
         data = _clean(json.loads(printed)) if printed is not None else None
     except (OSError, ValueError, RecursionError):
         return None
-    if data is not None:
+    if data is not None and _worth_keeping(data):
         try:
             cache.write_text(json.dumps({"at": at, "data": data}), encoding="utf-8")
         except OSError:

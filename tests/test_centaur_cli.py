@@ -2,7 +2,6 @@ import contextlib
 import io
 import json
 import os
-import re
 import stat
 import subprocess
 import sys
@@ -57,7 +56,11 @@ class PortabilityTests(unittest.TestCase):
 
         judge = (REPO_ROOT / "skills" / "ams-judge" / "SKILL.md").read_text(encoding="utf-8")
         revise = judge.split("**`REVISE`**:", 1)[1].split("**`BACKTRACK`**:", 1)[0]
-        self.assertEqual(re.search(r"`(gpt-[^`]+)`", revise).group(1), "gpt-6.3-astra")
+        self.assertIn("centaur route build", revise)
+        self.assertIn("--author <family>", judge)
+        # Models live in core/routes.toml only.
+        for slot in routes.load_routes(REPO_ROOT)["slots"].values():
+            self.assertNotIn(slot["model"], judge)
         retired_models = ("gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "opus-5-5", "sonnet-5-5", "gemini-4-hydrogen")
         for check_path in (
             REPO_ROOT / "core" / "FLOW.md",
@@ -422,6 +425,29 @@ class RoutingTests(unittest.TestCase):
         iso = routing.resolve_route("judge_static", author_family="openai", unavailable=("helium", "opus"), allow_same_family_isolated=True)
         self.assertEqual(iso["status"], "ok")
         self.assertTrue(iso["same_family_isolated"])
+
+    def test_a_judge_is_never_picked_without_knowing_the_author(self):
+        for task in ("judge_static", "judge_test", "verdict"):
+            for runtime in ("tern", "t3"):
+                for author in (None, "", " ", "claude"):  # a provider's name is not a family: it would match nobody
+                    res = routing.resolve_route(task, author_family=author, runtime=runtime)
+                    self.assertEqual(res["status"], "blocked", (task, runtime, author))
+                    self.assertNotIn("model", res)
+                    self.assertIn("--author <family> (anthropic, gemini, openai)", res["reason"])
+            for family in ("anthropic", "OpenAI", "gemini"):
+                res = routing.resolve_route(task, author_family=family)
+                self.assertEqual(res["status"], "ok")
+                self.assertNotEqual(res["family"], family.lower())
+        # Asking for the author's own family is an explicit choice, and other tasks have no author.
+        self.assertEqual(routing.resolve_route("judge_static", allow_same_family_isolated=True)["status"], "ok")
+        self.assertEqual(routing.resolve_route("build")["status"], "ok")
+        # Not even low quota finds a way around it.
+        low = {p: {"available": True, "session_used": 96.0, "week_used": 0.0, "problem": None} for p in ("claude", "codex", "agy")}
+        self.assertEqual(routing.resolve_route("judge_test", quota=low)["status"], "blocked")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cli.main(["route", "judge_static"]), 2)
+        self.assertIn("BLOCKED (judge_static)", out.getvalue())
 
     def test_scan_leads_with_sonnet_and_leaves_claude_when_it_is_exhausted(self):
         scan = routing.resolve_route("scan")

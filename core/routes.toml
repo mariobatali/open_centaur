@@ -17,6 +17,8 @@ retired = [
 session_max = 95
 week_max = 97
 
+# `confirm_efforts` need the owner's approval first: `centaur route` answers CONFIRM, and Tern's
+# `delegate_spawn` refuses them without `confirm_effort=true`.
 [slots.neon]
 role = "Planner / Final Verdict"
 provider = "agy"
@@ -160,7 +162,6 @@ t3_role = "review"
 label = "High-stakes merge / final verdict (once)"
 chain = ["neon:high", "opus:high", "astra:high"]
 cross_family = true
-no_double_neon = true
 access = "read"
 worktree = false
 t3_role = "review"

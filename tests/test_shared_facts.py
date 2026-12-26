@@ -75,7 +75,7 @@ class QuotaRoutingTests(unittest.TestCase):
         self.assertEqual(res["slot"], "helium")
 
     def test_t3_routes_say_whether_access_is_read_or_write(self):
-        self.assertEqual(routing.resolve_route("judge_static", runtime="t3")["access"], "read")
+        self.assertEqual(routing.resolve_route("judge_static", author_family="openai", runtime="t3")["access"], "read")
         self.assertEqual(routing.resolve_route("build", runtime="t3")["access"], "write")
 
     def test_limits_must_be_percentages(self):
@@ -103,6 +103,63 @@ class QuotaProbeTests(unittest.TestCase):
             self.assertEqual(log.read_text(), "x")
             quota.read_quota(cmd, Path(tmp), now=1000 + quota.CACHE_SECONDS)
             self.assertEqual(log.read_text(), "xx")
+
+    def answers(self, tmp, *readings):
+        """A probe that gives these readings in turn, then repeats the last one. Also its call log."""
+        log, script = Path(tmp) / "calls", Path(tmp) / "probe.py"
+        script.write_text(
+            "import json, pathlib\n"
+            f"log = pathlib.Path({str(log)!r})\n"
+            "n = len(log.read_text()) if log.exists() else 0\n"
+            "log.write_text('x' * (n + 1))\n"
+            f"rows = {list(readings)!r}\n"
+            "print(json.dumps(rows[min(n, len(rows) - 1)]))\n",
+            encoding="utf-8",
+        )
+        return [sys.executable, str(script)], log
+
+    def test_what_a_sandboxed_shell_sees_is_not_kept_for_the_next_caller(self):
+        well = {p: {**reading(10, 10), "reason": "ok"} for p in ("claude", "codex", "agy")}
+        for why in ("no_login", "probe_failed"):
+            blind = {**reading(None, None, False, why), "reason": why}
+            # All three unseen, or only one of them beside a good and a spent one.
+            spent = {**reading(100, 5, False, "quota exhausted"), "reason": "exhausted"}
+            for first in ({p: blind for p in well}, {**well, "agy": blind}, {**well, "codex": spent, "agy": blind}):
+                with self.subTest(why=why, first=first), tempfile.TemporaryDirectory() as tmp, \
+                        patch.object(quota.tempfile, "gettempdir", return_value=tmp):
+                    cmd, log = self.answers(tmp, first, well)
+                    got = quota.read_quota(cmd, Path(tmp), now=1000)
+                    self.assertEqual(got["agy"]["reason"], why)
+                    self.assertFalse(got["agy"]["available"])
+                    again = quota.read_quota(cmd, Path(tmp), now=1001)
+                    self.assertTrue(all(r["available"] for r in again.values()))
+                    self.assertEqual(routing.resolve_route("build", quota=again)["slot"], "astra")
+                    quota.read_quota(cmd, Path(tmp), now=1002)
+                    self.assertEqual(log.read_text(), "xx", "the good reading is kept")
+
+    def test_three_spent_providers_stay_blocked_and_are_kept(self):
+        spent = {p: {**reading(100, 20, False, "quota exhausted: 5h 100% used"), "reason": "exhausted"} for p in ("claude", "codex", "agy")}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(quota.tempfile, "gettempdir", return_value=tmp):
+            cmd, log = self.answers(tmp, spent)
+            for now in (1000, 1001):
+                got = quota.read_quota(cmd, Path(tmp), now=now)
+                self.assertIsNotNone(got)
+                self.assertEqual(routing.resolve_route("build", quota=got)["status"], "blocked")
+            self.assertEqual(log.read_text(), "x")
+
+    def test_a_probe_without_reasons_is_kept_when_it_reached_an_account(self):
+        out = reading(None, None, False, "no login")
+        for first, calls in (
+            ({"claude": out, "codex": out}, "xx"),
+            ({"claude": out, "codex": reading(100, 5, False, "limit")}, "x"),
+            ({"claude": out, "codex": reading(None, None)}, "x"),
+        ):
+            with self.subTest(first=first), tempfile.TemporaryDirectory() as tmp, \
+                    patch.object(quota.tempfile, "gettempdir", return_value=tmp):
+                cmd, log = self.answers(tmp, first)
+                for now in (1000, 1001):
+                    self.assertNotIn("reason", quota.read_quota(cmd, Path(tmp), now=now)["claude"])
+                self.assertEqual(log.read_text(), calls)
 
     def test_a_broken_probe_means_unknown_not_an_error(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(quota.tempfile, "gettempdir", return_value=tmp):

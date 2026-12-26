@@ -21,7 +21,7 @@ For Gemini (`agy`), GPT (`codex`) and Claude (`claude`) in **Tern** (primary), *
 ## Leads only (delegates: skip to the machine profile)
 
 ### Routing
-Call `orchestrator_capabilities` once per thread (in T3, skip providers with `canRunChildTask: false` or `constraints`), then `centaur route <task>` for each dispatch (`--runtime t3` in T3 Code). T3 shows no quota: if quota is unknown, fall back down the chain on quota errors (`--unavailable <provider>`). **Use only this panel** (to change it, edit `core/routes.toml`, then `centaur sync-rules`).
+Call `orchestrator_capabilities` once per thread (in T3, skip providers with `canRunChildTask: false` or `constraints`), then `centaur route <task>` for each dispatch (`--runtime t3` in T3 Code). T3 shows no quota: fall back down the chain on quota errors (`--unavailable <provider>`). **Use only this panel** (to change it, edit `core/routes.toml`, then `centaur sync-rules`).
 
 <!-- ROUTES:BEGIN generated from core/routes.toml -->
 Tern (`centaur route <task>`): **`neon`**=`agy/gemini-4-neon` · **`helium`**=`agy/gemini-helium` · **`astra`**=`codex/gpt-6.3-astra` · **`opus`**=`claude/claude-opus-5-6` · **`sonnet`**=`claude/claude-sonnet-5-6`
@@ -43,13 +43,13 @@ T3 Code (`centaur route <task> --runtime t3`): **`neon`**=`antigravity/gemini-4-
 
 - **Precedence:** `Safety/Quota Gates` → `Repo AGENTS.md override` → table row → ambiguous/mixed intent is `plan` (`neon` high).
 - **Options:** always pass the effort and options `centaur route` prints. In T3, `access=read` is only an instruction: say "read-only" in the brief and check `git status` afterwards.
-- **Hard gates:** besides the Tern go below, ask first only for `astra` (`codex`) `xhigh`/`max`/`ultra` (even if requested), `astra` `priority` without headroom, 4+ delegates, or destructive/public actions.
+- **Hard gates:** besides the Tern go below, ask first only for `confirm_efforts` in `routes.toml` (above `high` on `astra`, `opus`, `sonnet`; even if requested), `astra` `priority` without headroom, 4+ delegates, or destructive/public actions.
 - **Neon quota:** no double-Neon. `helium` high does routine judging; `neon` high is for planning and 1 final verdict; ≤4–6 Neon turns/milestone.
 - **Briefs** stand alone: paths, goal, taste rules, verify command, counterfactual. Commit WIP before worktree delegates and base them on the active branch.
 - **Team notes:** in T3 and OMP, end each brief with what `centaur brief --delegate "<its task>"` prints: earlier delegates' `NOTES` and the wiki's notes on that task, often nothing. Tern adds both itself. Never in a judge's or an isolated explorer's.
 - **Parallel:** split write slices with `centaur route build --slices N` (each gets its own provider). One concern per slice; every writer commits `wip:` at each working step.
 - **Failures:** after the 1st, retry once or go to `high` on the other partner. After 2 in one approach, backtrack: revert to the last clean commit, challenge a core assumption, and take the root cause to `neon` high, or to the header's Partner if `neon` is low on quota.
-- **Judging:** a fresh judge reads the raw diff, reruns decisive checks and tests ≥1 counterfactual (flipped condition/boundary). Never self-review; use every eligible cross-family judge (`≠ author`) before a fresh isolated same-model one. `access="read"` cannot run test suites: for `judge_test`, commit first and use `access="write", worktree=true`, or pass raw host test output.
+- **Judging:** route with `--author <family>` (who wrote it: `anthropic`, `openai`, `gemini`). A fresh judge reads the raw diff, reruns decisive checks and tests ≥1 counterfactual (flipped condition/boundary). Never self-review; use every eligible cross-family judge (`≠ author`) before a fresh isolated same-model one. `access="read"` can't run tests: commit first and use `judge_test`, or pass raw host output.
 
 ### Lanes
 - **Tern:** `tern-orchestrator` MCP, `tern/` worktrees. Follow the `lane_rules` from `orchestrator_capabilities`, phone mode included. If there are none: short labels, `compact=true` while the owner is on a phone, one outcome with blockers first, failed tabs left open.
