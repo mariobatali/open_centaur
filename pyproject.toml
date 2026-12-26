@@ -1,6 +1,6 @@
 [project]
 name = "open-centaur"
-version = "2.0.0"
+version = "2.1.0"
 description = "Centaur Orchestration: shared rules, skills, live board, and Tern MCP orchestrator for Claude, Codex, and Gemini subscriptions"
 readme = "README.md"
 requires-python = ">=3.12"

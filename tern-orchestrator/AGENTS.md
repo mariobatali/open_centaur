@@ -13,8 +13,8 @@ Stdio MCP server + Tern window plugin for headless multi-model delegates (`claud
 - Windows link pointer lives at `%APPDATA%\Tern\plugins\orchestrator.path` (pointing to `<repo>\plugin`).
 
 ## Model Defaults & Contract
-- Model IDs come from `../core/routes.toml` through `panel.py` (or `CENTAUR_ROUTES`). Never type one here. Each provider's default slot is in `panel.DEFAULT_SLOTS` (`medium` effort; ask owner before Codex `xhigh`/`max`/`ultra`).
-- `tern-orch quota --json` is the probe `centaur route` calls. Keep its keys (`available`, `session_used`, `week_used`, `problem`) stable.
+- Model IDs come from `../core/routes.toml` through `panel.py` (or `CENTAUR_ROUTES`). Never type one here. Each provider's default slot is in `panel.DEFAULT_SLOTS` (`medium` effort; efforts in `confirm_efforts` — above `high` on `astra`, `opus`, and `sonnet` — require owner approval and `confirm_effort=true`).
+- `tern-orch quota --json` is the probe `centaur route` calls. Keep its keys (`available`, `session_used`, `week_used`, `reason`, `problem`) stable.
 - Rules only Tern leads need live in `server.LANE_RULES` and are returned by `orchestrator_capabilities`.
 
 ## Hygiene

@@ -126,6 +126,7 @@ uv run centaur check
 The tests block personal home-directory paths from shipping in rules, overlays, docs, and figures, and keep `core/FLOW.md` under 10 KB.
 
 ## Changelog
+- **2.1.0**: Enforced cross-family `--author` judge guard, spawn-time quota and `confirm_effort` gates, 1-hour worker watchdog (`TERN_ORCH_WALL_TIMEOUT_S`), sandbox-safe quota caching, nested worktree fix, and GitLab secret blocking; added the 5-layer `docs/system_architecture.svg` figure and refreshed `docs/overview.svg`.
 - **2.0.0**: Tern with three subscriptions is the main way to run this; OMP and T3 Code still work and come second. Dropped the `harness-rsi` and `workspace-health` skills and the `flow:rsi` mode; `sync-skills` now unlinks skills that left the manifest. Shared `NOTES:` are filtered by task across worktrees, keep recent `fail:` lines, and lose `file:///` links. Codex helpers keep their tab titles and resume with their tools.
 
 Earlier versions: [`CHANGELOG.md`](./CHANGELOG.md).
