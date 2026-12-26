@@ -13,7 +13,7 @@ from pathlib import Path
 # The slot each provider uses when a delegate names no model.
 DEFAULT_SLOTS = {"claude": "opus", "codex": "astra", "agy": "helium"}
 FALLBACK_MODELS = {"claude": "opus"}
-FALLBACK_CONFIRM_EFFORTS = {"codex": ("xhigh", "max", "ultra")}
+FALLBACK_CONFIRM_EFFORTS = {"claude": ("xhigh", "max"), "codex": ("xhigh", "max", "ultra")}
 
 
 def main_checkout(root: Path) -> tuple[Path, ...]:

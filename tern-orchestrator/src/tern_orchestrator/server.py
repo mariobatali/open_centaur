@@ -599,8 +599,15 @@ def delegate_spawn(
     # Only quota stops it here. A login this shell can't see may still be there in the delegate's own tab.
     state = _describe(providers.get(provider))
     if state.get("quota_exhausted"):
+        quota_info = state.get("quota") if isinstance(state.get("quota"), dict) else {}
+        reason = quota_info.get("exhausted_reason") or quota_info.get("summary")
+        problem = (
+            state.get("problem")
+            if state.get("reason") not in ("no_login", "probe_failed") and state.get("problem")
+            else (f"quota exhausted: {reason}" if reason else "quota exhausted")
+        )
         raise DelegateError(
-            f"{provider} can't take this now: {state.get('problem') or 'quota exhausted'}. "
+            f"{provider} can't take this now: {problem}. "
             "Use the next model `centaur route <task>` gives"
         )
     job_id = jobs.spawn(provider, prompt, cwd, model, effort, access, worktree, label, compact, notes)

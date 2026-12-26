@@ -93,8 +93,8 @@ def test_confirm_efforts_come_from_the_registry(tmp_path):
     assert panel.load_confirm_efforts(routes) == {"claude": ("max", "xhigh")}
     for broken in ("[slots.a\n", '[slots.a]\nprovider = "claude"\nconfirm_efforts = "max"\n'):
         routes.write_text(broken, encoding="utf-8")
-        assert panel.load_confirm_efforts(routes) == {"codex": ("xhigh", "max", "ultra")}
-    assert panel.load_confirm_efforts(tmp_path / "absent.toml") == {"codex": ("xhigh", "max", "ultra")}
+        assert panel.load_confirm_efforts(routes) == {"claude": ("xhigh", "max"), "codex": ("xhigh", "max", "ultra")}
+    assert panel.load_confirm_efforts(tmp_path / "absent.toml") == {"claude": ("xhigh", "max"), "codex": ("xhigh", "max", "ultra")}
 
 
 def test_a_worktree_far_from_the_registry_finds_it_through_the_main_checkout(tmp_path, monkeypatch):
