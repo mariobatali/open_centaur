@@ -90,15 +90,15 @@
   <text x="562" y="423" class="title mono">centaur route &lt;task&gt;<tspan class="note" dx="10">answers ok, confirm or blocked</tspan></text>
   <rect x="560" y="436" width="228" height="86" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
   <text x="574" y="463" class="title">Fallback chain</text>
-  <text x="574" y="485" class="body">skips a provider at 95% of</text>
-  <text x="574" y="506" class="body">its 5h or 97% of its 7d</text>
+  <text x="574" y="485" class="body">skips at 95% 5h (90% build</text>
+  <text x="574" y="506" class="body">&amp; complex) or 97% 7d</text>
   <rect x="800" y="436" width="224" height="86" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
   <text x="814" y="463" class="title mono">confirm_efforts</text>
-  <text x="814" y="485" class="body">anything above high waits</text>
-  <text x="814" y="506" class="body">for the owner's yes</text>
+  <text x="814" y="485" class="body">xhigh/max/ultra on astra,</text>
+  <text x="814" y="506" class="body">opus, sonnet wait for yes</text>
   <rect x="1036" y="436" width="300" height="86" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
   <text x="1050" y="463" class="title mono">--author &lt;family&gt;</text>
-  <text x="1050" y="485" class="body"><tspan class="code">judge_static</tspan> <tspan class="code">judge_test</tspan> <tspan class="code">verdict</tspan></text>
+  <text x="1050" y="485" class="body"><tspan class="code">judge_static</tspan> · <tspan class="code">judge_test</tspan> · <tspan class="code">verdict</tspan></text>
   <text x="1050" y="506" class="body">blocked for the author's family</text>
   <path class="line" stroke="#fbbf24" d="M217,560 V588" marker-end="url(#to-amber)" marker-start="url(#to-amber)"/>
   <text x="234" y="580" class="way" fill="#fbbf24">the lead asks, the gate answers with model and effort</text>
@@ -148,7 +148,7 @@
   <rect x="92" y="948" width="284" height="124" rx="12" fill="#131c31" stroke="#c084fc" stroke-width="2"/>
   <text x="106" y="975" class="title mono">delegate_spawn</text>
   <text x="106" y="1000" class="body">refused when quota is used up</text>
-  <text x="106" y="1022" class="body">above high: <tspan class="code">confirm_effort=true</tspan></text>
+  <text x="106" y="1022" class="body">gated tiers: <tspan class="code">confirm_effort=true</tspan></text>
   <text x="106" y="1044" class="body">API keys removed, plans only</text>
   <rect x="416" y="948" width="284" height="124" rx="12" fill="#131c31" stroke="#c084fc" stroke-width="2"/>
   <text x="430" y="975" class="title mono">worker.py</text>
@@ -157,9 +157,9 @@
   <text x="430" y="1044" class="body">one worktree in another</text>
   <rect x="740" y="948" width="284" height="124" rx="12" fill="#131c31" stroke="#c084fc" stroke-width="2"/>
   <text x="754" y="975" class="title">Watchdog</text>
-  <text x="754" y="1000" class="body">agy never starts: retried once</text>
-  <text x="754" y="1022" class="body">any turn past 3600 s is stopped</text>
-  <text x="754" y="1044" class="body">and reported to the lead</text>
+  <text x="754" y="1000" class="body">agy 120s no-start: retried once</text>
+  <text x="754" y="1022" class="body">600s silent after output: stopped</text>
+  <text x="754" y="1044" class="body">any turn &gt; 3600 s: stopped</text>
   <rect x="1064" y="948" width="284" height="124" rx="12" fill="#131c31" stroke="#c084fc" stroke-width="2"/>
   <text x="1078" y="975" class="title mono">wait_command</text>
   <text x="1078" y="1000" class="body">runs in the background, then</text>
@@ -225,8 +225,8 @@
   <text x="654" y="1118" class="way right" fill="#fbbf24">repairs</text>
   <path class="line" stroke="#22d3ee" d="M90,1248 H62 Q52,1248 52,1238 V1020 Q52,1010 62,1010 H82" marker-end="url(#to-cyan)" marker-start="url(#to-cyan)"/>
   <text x="72" y="1118" class="way" fill="#22d3ee">each answer leaves notes for the next builder</text>
-  <path class="line" stroke="#c084fc" d="M1350,1010 H1378 Q1388,1010 1388,1000 V770 Q1388,760 1378,760 H1376" marker-end="url(#to-purple)"/>
-  <text x="1376" y="883" class="way right" fill="#c084fc">wakes the lead</text>
-  <path class="line" stroke="#e2e8f0" d="M1350,1321 H1402 Q1412,1321 1412,1311 V720 Q1412,710 1402,710 H1376" marker-end="url(#to-white)"/>
-  <text x="1400" y="1118" class="way right" fill="#e2e8f0">approve, or go another round</text>
+  <path class="line" stroke="#c084fc" d="M972,898 V864" marker-end="url(#to-purple)"/>
+  <text x="988" y="883" class="way" fill="#c084fc">wakes Tern / OMP lead</text>
+  <path class="line" stroke="#e2e8f0" d="M1350,1321 H1398 Q1408,1321 1408,1311 V631 Q1408,621 1398,621 H1376" marker-end="url(#to-white)"/>
+  <text x="1396" y="1118" class="way right" fill="#e2e8f0">approve, or go another round</text>
 </svg>

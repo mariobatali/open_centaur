@@ -11,7 +11,7 @@
 *Open the figure on its own to read it at full size.*
 
 1. **Control plane:** `centaur sync-rules` and `sync-skills` install the rulebook, the model table and six skills for every agent.
-2. **Quota and routing gate:** `centaur route` picks a model that has quota left. It answers `confirm` for efforts above `high`, and `blocked` when a judging task doesn't say which family wrote the change.
+2. **Quota and routing gate:** `centaur route` picks a model that has quota left. It answers `confirm` for efforts listed in `confirm_efforts` (`xhigh`/`max`/`ultra` on `astra`, `opus`, and `sonnet`), and `blocked` when a judging task doesn't say which family wrote the change.
 3. **Host lanes:** leads run in Tern, OMP or T3 Code. T3 Code spawns through its own `t3-code` MCP, so the gates in layer 4 cover Tern and OMP only.
 4. **Execution gates:** `delegate_spawn` refuses a provider whose quota is used up, and a costly effort without `confirm_effort=true`. Each turn has a 3600-second limit (`TERN_ORCH_WALL_TIMEOUT_S`).
 5. **Coordination and verification:** notes go to builders and never to judges. Code goes through `ams-judge`, images through `centaur sys1` and then `eyecheck`, and the owner decides.
