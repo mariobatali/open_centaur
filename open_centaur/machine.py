@@ -9,7 +9,10 @@
 }
 
 Paths are relative to the workspace root (the folder that holds this checkout).
-`push` says who may publish a repo: "auto" (private, back it up), "ask" (public) or "never".
+`repos` is an explicit allowlist for the workspace-wide `centaur status` overview, generated repo
+tables, and `push` policies: "auto" (private, back it up), "ask" (public) or "never". Per-project
+delegate `NOTES:` in `tern-orchestrator` and direct `centaur status <dir>` / `centaur brief --repo <dir>`
+work automatically on any repo without being listed here.
 `agents_command` tells `centaur status` who is at work in apps it can't read itself (format: `agents.py`).
 Worktrees under `closed_worktrees` are finished, so the board only counts them.
 """

@@ -40,11 +40,13 @@ by the app's own id while it is active. If neither settles it, the tool asks for
 
 ## Notes between delegates
 
-Delegates spawned from the same lead tab in the same repo share what they learned, so the second
-one doesn't repeat the first one's dead end. Each is asked to end its answer with a few typed lines
-(`fact:`, `fail:`, `done:`), and the next one gets them with its brief, as evidence to check. A
-follow-up gets only what is new since its last turn. Notes go no further than 12 hours, 5 lines per
-answer and 12 lines per brief, and are read back from the saved answers, so nothing else is stored.
+Delegates spawned from the same lead tab in the same repo share what they learned automatically —
+keyed by git repo (or folder) with **zero setup** (no `machine.json` registration needed), so the
+second delegate doesn't repeat the first one's dead end. Each is asked to end its answer with a few
+typed lines (`fact:`, `fail:`, `done:`), and the next one gets them with its brief, as evidence to
+check. A follow-up gets only what is new since its last turn. Notes go no further than 12 hours, 5
+lines per answer and 12 lines per brief, and are read back from the saved answers, so nothing else
+is stored.
 
 `delegate_spawn(notes=...)`: `share` (default) reads and leaves notes. `blind` leaves them but never
 reads them: use it for judges and for explorers that must not influence each other. `off` does

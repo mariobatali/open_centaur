@@ -22,8 +22,8 @@ One lead agent plans and splits the work, builders execute in isolated git workt
 
 What keeps every agent in step across apps:
 - **Quota-aware routing:** `centaur route` picks the model, effort, and fallback for each task, skipping providers low on quota.
-- **Live board:** `centaur status` shows open branches, active agents in Tern/OMP/T3, uncommitted files, and playtest progress — computed directly from git and app files.
-- **Shared notes (`NOTES:`):** every delegate ends with up to 5 `fact:`, `fail:`, or `done:` lines. Recent notes flow to the next lead and builders (filtered by branch/task relevance, with recent `fail:` warnings protected from eviction). Judges and isolated explorers stay `blind`.
+- **Live board (`centaur status` / `centaur brief`):** shows open branches, active agents in Tern/OMP/T3, uncommitted files, and playtest progress — computed directly from git and app files. Works on any repo directly (`centaur status <dir>` or `centaur brief --repo <dir>`); an optional `machine.json` allowlist chooses which repos appear in the workspace-wide `centaur status` overview and sets each repo's `push` policy (`auto` / `ask` / `never`).
+- **Per-project delegate notes (`NOTES:` — zero setup):** every delegate ends with up to 5 `fact:`, `fail:`, or `done:` lines. `tern-orchestrator` automatically scopes notes by git repo/folder and injects them into later `share` delegates on that project (no `machine.json` entry needed), filtering by branch/task relevance and protecting recent `fail:` warnings. Judges and isolated explorers stay `blind`.
 - **Chat handoff:** any lead can take over another's chat across models or apps (`chat_handoff` in Tern, or `centaur chats` + `centaur chat <id>` anywhere).
 - **Optional private wiki:** `centaur wiki add` commits sourced lessons into your own private Markdown wiki; `centaur brief` recalls matching notes.
 - **Optional local visual gate:** `centaur sys1` asks a local Ollama model (`gemma4:12b`) for a `$0` yes/no pre-check on screenshots before paying a frontier model.

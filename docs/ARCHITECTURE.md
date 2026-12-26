@@ -33,7 +33,11 @@
 | **Live picture & notes** | `centaur status` · `centaur brief` · `centaur wiki add` | Who is on which branch in any app, task-relevant `NOTES:` (with recent `fail:` protected; never sent to judges), and sourced wiki lessons. Computed on each call. | [`board.py`](../open_centaur/board.py), [`brief.py`](../open_centaur/brief.py), [`wiki.py`](../open_centaur/wiki.py) |
 | **Handoff & Workspace** | `chat_handoff` · `centaur chats` · `centaur chat <id>` · `tern-plugins/` | Move a running chat across models/apps in auto mode (old tab parks as a card); monitor sessions, quotas, history, and updates from desktop or phone. | [`chats.py`](../open_centaur/chats.py), [`tern-plugins/`](../tern-plugins) |
 
-## Project Memory
+## Project Memory & Coordination Scopes
+
+Coordination works at two distinct scopes:
+- **Per-project delegate board (automatic, zero setup):** `tern-orchestrator` scopes `NOTES:` (`fact:` / `fail:` / `done:`) automatically by git common dir (or folder) and injects recent relevant notes into every `share` delegate on that project — even brand-new repos not listed in `machine.json`. Direct `centaur status <dir>` and `centaur brief --repo <dir>` likewise work on any repo immediately.
+- **Workspace-wide dashboard (`machine.json` allowlist):** `centaur status` (with no arguments), generated `MACHINE.md` tables, and round cleanup read an explicit repo list from the profile's `machine.json` so archive/scratch folders are skipped and every tracked repo has an explicit `push` policy (`auto`, `ask`, or `never`).
 
 Memory is git-only. Durable taste rules, lessons, and decisions live in each repo's `AGENTS.md` and commit history. Agents catch up with `centaur brief`, then `delegate_status` (Tern), `t3_thread_search`/`t3_thread_read` (T3), and `git log`.
 
