@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -27,18 +28,11 @@ server = MCPServer(
     "tern-orchestrator",
     instructions=(
         "Hand work to claude, codex, or agy; each delegate runs in the background in Tern and returns "
-        "a structured result with git diff --stat. Call orchestrator_capabilities once BEFORE "
-        "printing a dispatch plan or spawning — check available, quota_exhausted, quota, and "
-        "unavailable_providers, and NEVER plan or spawn a provider whose quota is exhausted "
-        "(fall back to the next eligible model instead). Stick to the shared panel: "
-        f"{panel.describe()}. Vary effort (low/medium/high) by task; the default is medium. Ask "
-        "the owner before codex xhigh/max/ultra. access='read' "
-        "is for static/diff inspection only on every provider (none can reliably run test suites "
-        "in read mode); for a test-running review (ams-judge), commit first and spawn codex or "
-        "claude with access='write', worktree=True, or run checks on the host and pass raw "
-        "output inline or inside cwd. Prompts must stand alone (goal, paths, constraints, "
-        "labels <=30 chars and final replies crisp for Android/Mac remote Tern clients). "
-        "For mobile use compact=true on spawn, send, status and wait. Omit it on status for details."
+        "a structured result with git diff --stat. Call orchestrator_capabilities once BEFORE printing "
+        "a dispatch plan or spawning: it says who is available, what quota is left, and the lane_rules "
+        "to follow. Pick models and efforts as core/routes.toml has them (`centaur route <task>`), from "
+        f"this panel only: {panel.describe()}. Prompts must stand alone: the delegate sees nothing else. "
+        "Keep labels <=30 chars."
     ),
 )
 
@@ -92,7 +86,11 @@ def tool(fn=None, *, annotations: ToolAnnotations | None = None):
 # -- capabilities ------------------------------------------------------------------------
 
 
+_asked = threading.local()  # .failure: why this thread's last _ask got no answer at all, or None
+
+
 def _ask(exe: list[str], *args: str) -> str | None:
+    _asked.failure = None
     env = {k: v for k, v in os.environ.items() if k.upper() not in providers.API_KEY_VARS}
     # agy spawns a detached --bg-updater every ~15m that flashes Windows Terminal unless exact "true".
     env["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true"
@@ -107,9 +105,20 @@ def _ask(exe: list[str], *args: str) -> str | None:
             errors="replace",
             timeout=25,
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired:
+        _asked.failure = "it did not answer in time"
+        return None
+    except OSError as e:
+        _asked.failure = f"it could not be started: {e}"
         return None
     return (done.stdout.strip() or done.stderr.strip()) if done.returncode == 0 else None
+
+
+def _ask_login(exe: list[str], *args: str) -> tuple[str | None, str | None]:
+    """The CLI's answer about its login, and why it gave none when it didn't even run."""
+    _asked.failure = None
+    said = _ask(exe, *args)
+    return said, _asked.failure
 
 
 _CLAUDE_USAGE_LINE = re.compile(r"^Current (.+?):\s*([0-9]+(?:\.[0-9]+)?)%\s*used(.*)$")
@@ -376,14 +385,16 @@ def _parse_agy_quota(raw: str | None, *, now: float | None = None) -> dict[str, 
 
 
 def _claude_facts(exe: list[str]) -> dict[str, Any]:
+    said, failure = _ask_login(exe, "auth", "status")
     try:
-        auth = json.loads(_ask(exe, "auth", "status") or "")
+        auth = json.loads(said or "")
         login = f"{auth['authMethod']} ({auth.get('subscriptionType')})" if auth["loggedIn"] else None
-    except (ValueError, KeyError):
+    except (ValueError, KeyError, TypeError):
         login = None
     quota = _claude_quota(exe) if login is not None else None
     return {
         "login": login,
+        "login_failure": failure,
         "models": list(providers.PROVIDERS["claude"].recommended_models),
         "quota": quota,
     }
@@ -395,14 +406,14 @@ def _codex_facts(exe: list[str]) -> dict[str, Any]:
         models = [m["slug"] for m in listed if m.get("visibility") == "list"]
     except (ValueError, KeyError, TypeError):
         models = []
-    login = _ask(exe, "login", "status")
+    login, failure = _ask_login(exe, "login", "status")
     quota = _codex_quota() if login is not None else None
-    return {"login": login, "models": models, "quota": quota}
+    return {"login": login, "login_failure": failure, "models": models, "quota": quota}
 
 
 def _agy_facts(exe: list[str]) -> dict[str, Any]:
     settings = ["--settings", json.dumps(providers.AGY_SETTINGS)]
-    listed = _ask(exe, *settings, "models")
+    listed, failure = _ask_login(exe, *settings, "models")
     quota_raw = _ask(exe, *settings, "usage", "--json")
     ids = [line.split("\t")[0] for line in (listed or "").splitlines() if "\t" in line]
     # Listed once per effort ("gemini-4-neon-high"); the suffix is what `effort` sets.
@@ -410,6 +421,7 @@ def _agy_facts(exe: list[str]) -> dict[str, Any]:
     models = [re.sub(rf"-({efforts})$", "", i) for i in ids]
     return {
         "login": "signed in" if ids else None,
+        "login_failure": failure,
         "models": list(dict.fromkeys(models)),
         "quota": _parse_agy_quota(quota_raw),
     }
@@ -422,8 +434,15 @@ def _describe(p: providers.Provider) -> dict[str, Any]:
     try:
         exe = providers.find_exe(p)
     except DelegateError as e:
-        return {"available": False, "logged_in": False, "quota_exhausted": False, "problem": str(e)}
+        return {
+            "available": False,
+            "logged_in": False,
+            "quota_exhausted": False,
+            "problem": str(e),
+            "reason": "probe_failed",
+        }
     facts = _FACTS[p.name](exe)
+    failure = facts.pop("login_failure", None)
     logged_in = facts["login"] is not None
     quota = facts.get("quota")
     quota_exhausted = bool(isinstance(quota, dict) and quota.get("exhausted"))
@@ -438,16 +457,21 @@ def _describe(p: providers.Provider) -> dict[str, Any]:
         "default_model": p.default_model or "the CLI's own default",
         "default_effort": p.default_effort or "the CLI's own default",
     }
-    if not logged_in:
-        out["problem"] = f"{p.exe} did not report a login; run it once in a terminal to sign in"
+    out["reason"] = "ok"
+    if not logged_in and failure:
+        out["reason"], out["problem"] = "probe_failed", f"{p.exe} could not be checked: {failure}"
+    elif not logged_in:
+        out["reason"], out["problem"] = "no_login", "no login visible (signed out, or this shell is sandboxed)"
     elif quota_exhausted:
+        out["reason"] = "exhausted"
         reason = quota.get("exhausted_reason") or quota.get("summary") or "usage limit reached"
         out["problem"] = f"quota exhausted: {reason}"
     return out
 
 
 def quota_report() -> dict[str, dict[str, Any]]:
-    """Per provider: can it run, and how much of the 5-hour and 7-day windows is used."""
+    """Per provider: can it run, how much of the 5-hour and 7-day windows is used, and `reason`: ok,
+    exhausted, no_login or probe_failed. The last two may only be true of the shell that asked."""
 
     def used(info: dict[str, Any], label: str) -> float | None:
         for w in (info.get("quota") or {}).get("windows") or ():
@@ -463,6 +487,7 @@ def quota_report() -> dict[str, dict[str, Any]]:
             "session_used": used(info, "5h"),
             "week_used": used(info, "7d"),
             "problem": info.get("problem"),
+            **({"reason": info["reason"]} if info.get("reason") else {}),
         }
         for name, info in found.items()
     }
@@ -539,7 +564,7 @@ def delegate_spawn(
     model: Annotated[str | None, Field(description="Omit for the provider's default")] = None,
     effort: Annotated[
         str | None,
-        Field(description="Omit for the default. Codex xhigh/max/ultra need the owner's say-so"),
+        Field(description="Omit for the default. The ones above high need the owner's say-so: see confirm_effort"),
     ] = None,
     access: Annotated[
         Literal["write", "read"], Field(description="read: review only, no edits")
@@ -557,12 +582,27 @@ def delegate_spawn(
             "the wiki has on the task, and leaves its own. blind: gets none, for a judge or an isolated explorer. off: neither"
         ),
     ] = "share",
+    confirm_effort: Annotated[
+        bool, Field(description="True only once the owner has approved this costly effort for this job")
+    ] = False,
 ) -> dict[str, Any]:
     """Start a delegate in the background in Tern and return at once with its delegate_id.
     Follow with its wait_command in the background, or delegate_wait. It can't ask questions, and
     sandboxed ones can't commit, so review its changes and commit them yourself."""
     if jobs.WORKER_FLAG in os.environ:
         raise DelegateError("this agent is itself a delegate, and delegates can't spawn more")
+    if effort in panel.CONFIRM_EFFORTS.get(provider, ()) and not confirm_effort:
+        raise DelegateError(
+            f"{provider} effort {effort!r} needs the owner's approval: ask them first, then spawn again "
+            "with confirm_effort=true, or use high"
+        )
+    # Only quota stops it here. A login this shell can't see may still be there in the delegate's own tab.
+    state = _describe(providers.get(provider))
+    if state.get("quota_exhausted"):
+        raise DelegateError(
+            f"{provider} can't take this now: {state.get('problem') or 'quota exhausted'}. "
+            "Use the next model `centaur route <task>` gives"
+        )
     job_id = jobs.spawn(provider, prompt, cwd, model, effort, access, worktree, label, compact, notes)
     return _started(job_id, compact)
 

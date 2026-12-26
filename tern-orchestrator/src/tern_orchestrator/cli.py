@@ -581,6 +581,8 @@ def cmd_prune(args: argparse.Namespace) -> int:
 def cmd_quota(args: argparse.Namespace) -> int:
     from . import server  # loads the MCP library, about a second: only for commands that need it
 
+    # Always exit 0: `centaur route` takes a failing probe for "quota unknown" and would then pick a
+    # provider that has run out.
     report = server.quota_report()
     if args.json:
         print(json.dumps(report))

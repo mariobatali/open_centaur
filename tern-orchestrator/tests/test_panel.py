@@ -40,6 +40,63 @@ def test_nested_inside_open_centaur_finds_routes_and_keeps_workspace_outside_git
     assert targets["quota"] == limits
 
 
+def _checkout(path, routes=False):
+    (path / ".git").mkdir(parents=True)
+    if routes:
+        (path / "core").mkdir()
+        (path / "core" / "routes.toml").write_text("", encoding="utf-8")
+    return path
+
+
+def _linked(tree, git_dir):
+    tree.mkdir(parents=True)
+    (tree / ".git").write_text(f"gitdir: {git_dir.as_posix()}\n", encoding="utf-8")
+    return tree
+
+
+def test_worktrees_share_the_workspace_of_their_main_checkout(tmp_path):
+    ws = tmp_path.resolve() / "ws"
+    trees = ws / ".tern_worktrees"
+    outer = _checkout(ws / "open_centaur", routes=True)
+    alone = _checkout(ws / "tern_orchestrator")
+    assert panel.workspace_root(outer / "tern-orchestrator") == ws
+    assert panel.workspace_root(alone) == ws
+    plain = ws / "plain" / "tern_orchestrator"  # no git at all
+    plain.mkdir(parents=True)
+    assert panel.workspace_root(plain) == ws / "plain"
+
+    tree = _linked(trees / "open_centaur-x", outer / ".git" / "worktrees" / "open_centaur-x")
+    (tree / "core").mkdir()
+    (tree / "core" / "routes.toml").write_text("", encoding="utf-8")
+    assert panel.workspace_root(tree / "tern-orchestrator") == ws, "not .tern_worktrees/.tern_worktrees"
+    tree = _linked(trees / "tern_orchestrator-x", alone / ".git" / "worktrees" / "tern_orchestrator-x")
+    assert panel.workspace_root(tree) == ws
+
+
+def test_a_git_file_that_is_not_a_worktree_changes_nothing(tmp_path):
+    ws = tmp_path.resolve() / "ws"
+    for number, git_dir in enumerate((
+        ws / "super" / ".git" / "modules" / "tern_orchestrator",  # a submodule
+        ws / "separate.git",  # git init --separate-git-dir
+        ws / "bare.git" / "worktrees" / "x",  # a worktree of a bare repo has no main checkout
+        ws / "super" / ".git" / "modules" / "sub" / "worktrees" / "x",  # a submodule's own worktree
+    )):
+        root = _linked(ws / str(number) / "tern_orchestrator", git_dir)
+        assert panel.workspace_root(root) == root.parent
+        assert panel.workspace_root(root / "tern-orchestrator") == root
+
+
+def test_confirm_efforts_come_from_the_registry(tmp_path):
+    routes = tmp_path / "routes.toml"
+    two = '[slots.a]\nprovider = "claude"\nconfirm_efforts = ["max"]\n[slots.b]\nprovider = "claude"\n'
+    routes.write_text(two + 'confirm_efforts = ["xhigh", "max"]\n[slots.c]\nprovider = "agy"\n', encoding="utf-8")
+    assert panel.load_confirm_efforts(routes) == {"claude": ("max", "xhigh")}
+    for broken in ("[slots.a\n", '[slots.a]\nprovider = "claude"\nconfirm_efforts = "max"\n'):
+        routes.write_text(broken, encoding="utf-8")
+        assert panel.load_confirm_efforts(routes) == {"codex": ("xhigh", "max", "ultra")}
+    assert panel.load_confirm_efforts(tmp_path / "absent.toml") == {"codex": ("xhigh", "max", "ultra")}
+
+
 def test_a_worktree_far_from_the_registry_finds_it_through_the_main_checkout(tmp_path, monkeypatch):
     routes = tmp_path / "ws" / "open_centaur" / "core" / "routes.toml"
     routes.parent.mkdir(parents=True)
@@ -96,6 +153,12 @@ def test_quota_report_keeps_the_probe_contract(monkeypatch, capsys):
     assert out["agy"]["session_used"] == 0.0  # that window has already reset
     assert out["codex"]["available"] is False
     assert out["codex"]["session_used"] is None
+    assert "reason" not in out["claude"]  # only when the check gave one
+    monkeypatch.setattr(server, "_describe", lambda p: {"available": False, "problem": "x", "reason": "no_login"})
+    assert cli.main(["quota", "--json"]) == 0, "exit 0 even when nobody can run"
+    assert json.loads(capsys.readouterr().out)["codex"] == {
+        "available": False, "session_used": None, "week_used": None, "problem": "x", "reason": "no_login"}
+    monkeypatch.setattr(server, "_describe", described)
     assert cli.main(["quota"]) == 0
     assert "OUT: quota exhausted" in capsys.readouterr().out
 

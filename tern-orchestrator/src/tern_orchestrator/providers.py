@@ -90,8 +90,14 @@ AGY_READ_NOTE = (
     "backslashes, carets, parentheses, braces, % or * wildcards, or write/exec flags like "
     "--output, -o, -c, --ext-diff, --textconv, --exec-path, --config-env, --work-tree, "
     "--git-dir or --upload-pack (use forward slashes and HEAD~1), and any other command ends the "
-    "session. Open files with your file-reading tool, not the shell. Give your answer as the "
+    "session. So do git -C and reading a file outside this workspace: stay in this folder, and say "
+    "what you couldn't check. Open files with your file-reading tool, not the shell. Give your answer as the "
     "reply itself, not as a plan to approve.]\n\n"
+)
+
+AGY_NO_GIT_NOTE = (
+    "[This folder is not inside a git repository, so plain git commands fail here too. Work from the "
+    "files and the brief.]\n\n"
 )
 
 # Sent once, in the same conversation, when a blocked command ended the run without an answer.
@@ -206,7 +212,7 @@ def build_command(
         settings = dict(AGY_SETTINGS)
         if read_only:
             settings["permissions"] = {"allow": [AGY_READ_RULE], "deny": [AGY_READ_DENY_RULE]}
-            prompt = AGY_READ_NOTE + prompt
+            prompt = AGY_READ_NOTE + ("" if in_git else AGY_NO_GIT_NOTE) + prompt
         argv += ["--settings", json.dumps(settings), "--output-format", "stream-json"]
         argv += ["--mode", "plan" if read_only else "auto"]
         if model:

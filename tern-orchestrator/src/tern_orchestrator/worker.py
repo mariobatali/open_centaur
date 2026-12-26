@@ -42,6 +42,9 @@ DIM, BOLD, RED, GREEN, OFF = "\x1b[2m", "\x1b[1m", "\x1b[31m", "\x1b[32m", "\x1b
 AGY_START_S = float(os.environ.get("TERN_ORCH_AGY_START_S") or 120)
 # Between events, with no tool running. The longest whole agy turn before this rule took 258 s.
 AGY_QUIET_S = float(os.environ.get("TERN_ORCH_AGY_QUIET_S") or 600)
+# A whole turn of any provider, both agy attempts included. Claude prints nothing until it is done, so
+# only the clock can tell that it hangs.
+WALL_TIMEOUT_S = float(os.environ.get("TERN_ORCH_WALL_TIMEOUT_S") or 3600)
 # Bounded: a dev server the agent left running holds its output pipes open for good.
 PIPE_WAIT_S = 5
 MARK = {"completed": "✓", "failed": "✗", "stopped": "■"}
@@ -238,6 +241,12 @@ def run(
             return None
         return f"agy {'went silent' if attempt.spoke else 'never started'}: no output for {quiet:.0f}s"
 
+    def overdue() -> str | None:
+        """Why the turn counts as hung whatever it prints, or None."""
+        if time.time() - started < WALL_TIMEOUT_S:
+            return None
+        return f"{provider} timed out: the turn ran longer than {WALL_TIMEOUT_S:.0f}s"
+
     def launch(argv: list[str], suffix: str = "") -> Attempt:
         _validate_argv(provider, argv)
         attempt = Attempt(argv, suffix)
@@ -284,7 +293,7 @@ def run(
                     if (turn / "stop").exists():
                         attempt.stopped = True
                         break
-                    if reason := silence(attempt):
+                    if reason := silence(attempt) or overdue():
                         attempt.hung = reason
                         break
                     if screen is not None:
@@ -310,7 +319,7 @@ def run(
 
     def rescue(parsed: dict[str, Any], attempt: Attempt) -> tuple[str, list[str]] | None:
         """agy only, once per turn: what to say in the tab, and the command that tries again."""
-        if provider != "agy" or not isinstance(spec.get("exe"), int):
+        if provider != "agy" or not isinstance(spec.get("exe"), int) or overdue():
             return None
         if attempt.hung:
             # Nothing happened yet, so starting over is safe. A run that went quiet later may have
@@ -329,6 +338,7 @@ def run(
             effort=job["effort"],
             access=job["access"],
             resume=parsed["session_id"],
+            in_git=job["git"] is not None,
         )
         return "a blocked command ended the run; resuming it once", argv
 

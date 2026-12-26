@@ -13,6 +13,7 @@ from pathlib import Path
 # The slot each provider uses when a delegate names no model.
 DEFAULT_SLOTS = {"claude": "opus", "codex": "astra", "agy": "helium"}
 FALLBACK_MODELS = {"claude": "opus"}
+FALLBACK_CONFIRM_EFFORTS = {"codex": ("xhigh", "max", "ultra")}
 
 
 def main_checkout(root: Path) -> tuple[Path, ...]:
@@ -28,13 +29,25 @@ def main_checkout(root: Path) -> tuple[Path, ...]:
     return tuple(git_dir.parents)
 
 
+def _main_repo(root: Path) -> Path | None:
+    """The main checkout `root` is a linked worktree of. None for a submodule, whose `.git` is a file too."""
+    parents = main_checkout(root)
+    if len(parents) >= 3 and parents[0].name == "worktrees" and parents[1].name == ".git":
+        return parents[2]
+    return None
+
+
 def workspace_root(project_root: Path) -> Path:
     """Folder beside the repo for `.tern_worktrees` and `.tern_handoffs`.
 
     When nested inside `open_centaur/tern-orchestrator/`, step above the outer repo
     so neither folder lands inside git; standalone checkouts use `project_root.parent`.
+    A linked worktree counts as its main checkout, or its delegates would nest
+    `.tern_worktrees` inside `.tern_worktrees`.
     """
-    parent = project_root.parent
+    parent = (_main_repo(project_root) or project_root).parent
+    if outer := _main_repo(parent):
+        return outer.parent
     if (parent / "core" / "routes.toml").is_file():
         return parent.parent
     return parent
@@ -73,7 +86,26 @@ def load_slots(path: Path | None = None) -> dict[str, dict[str, str]]:
         return {}
 
 
+def load_confirm_efforts(path: Path | None = None) -> dict[str, tuple[str, ...]]:
+    """{provider: efforts the owner must approve first}, or the fallback when the registry can't be read."""
+    path = path or routes_path()
+    if path is None:
+        return dict(FALLBACK_CONFIRM_EFFORTS)
+    found: dict[str, tuple[str, ...]] = {}
+    try:
+        for slot in tomllib.loads(path.read_text(encoding="utf-8"))["slots"].values():
+            efforts = slot.get("confirm_efforts", [])
+            if not isinstance(efforts, list):
+                raise TypeError("confirm_efforts must be a list")
+            name = str(slot["provider"])
+            found[name] = tuple(dict.fromkeys([*found.get(name, ()), *map(str, efforts)]))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return dict(FALLBACK_CONFIRM_EFFORTS)
+    return {name: efforts for name, efforts in found.items() if efforts}
+
+
 SLOTS = load_slots()
+CONFIRM_EFFORTS = load_confirm_efforts()
 
 
 def default_model(provider: str, slots: dict[str, dict[str, str]] | None = None) -> str | None:

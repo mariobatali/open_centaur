@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import subprocess
 import sys
 
 import pytest
@@ -177,8 +178,63 @@ def test_server_instructions_include_operating_contract():
         "orchestrator_capabilities",
         *(f"{s['provider']}/{s['model']}" for s in panel.SLOTS.values()),
         "30",
+        "lane_rules",
+        "routes.toml",
+        "stand alone",
     ):
         assert token in inst
+
+
+@pytest.mark.parametrize("provider, effort", [("codex", "xhigh"), ("codex", "ultra"), ("claude", "max")])
+def test_a_costly_effort_needs_the_owner_first(monkeypatch, provider, effort):
+    started = []
+    monkeypatch.delenv(jobs.WORKER_FLAG, raising=False)
+    monkeypatch.setattr(jobs, "spawn", lambda *a: started.append(a) or "id")
+    monkeypatch.setattr("tern_orchestrator.server._started", lambda *a: {})
+    monkeypatch.setattr("tern_orchestrator.server._describe", lambda p: {"available": True})
+    args = {"provider": provider, "prompt": "hi", "cwd": "C:/x", "effort": effort}
+    (refused, message), = call(("delegate_spawn", args))
+    assert refused and "owner" in message and "confirm_effort=true" in message and not started
+    results = call(("delegate_spawn", {**args, "confirm_effort": True}), ("delegate_spawn", {**args, "effort": "high"}))
+    assert not any(e for e, _ in results), results
+    assert [a[4] for a in started] == [effort, "high"]
+
+
+def test_spawn_refuses_a_spent_provider_but_not_an_unseen_login(monkeypatch):
+    started = []
+    monkeypatch.delenv(jobs.WORKER_FLAG, raising=False)
+    monkeypatch.setattr(jobs, "spawn", lambda *a: started.append(a) or "id")
+    monkeypatch.setattr("tern_orchestrator.server._started", lambda *a: {})
+    state = {"available": False, "quota_exhausted": True, "problem": "quota exhausted: 5h 100% used"}
+    monkeypatch.setattr("tern_orchestrator.server._describe", lambda p: state)
+    args = {"provider": "claude", "prompt": "hi", "cwd": "C:/x"}
+    (refused, message), = call(("delegate_spawn", args))
+    assert refused and "5h 100% used" in message and "centaur route" in message and not started
+    state = {"available": False, "quota_exhausted": False, "problem": "no login visible"}
+    (refused, _), = call(("delegate_spawn", args))
+    assert not refused and len(started) == 1
+
+
+@pytest.mark.parametrize("name", list(providers.PROVIDERS))
+def test_a_check_that_could_not_run_is_not_a_missing_login(monkeypatch, tmp_path, name):
+    p = providers.PROVIDERS[name]
+    # Runs, and has no login to show.
+    monkeypatch.setattr("tern_orchestrator.providers.find_exe", lambda _: [sys.executable, "-c", "raise SystemExit(1)"])
+    info = _describe(p)
+    assert (info["reason"], info["available"]) == ("no_login", False)
+    assert info["problem"] == "no login visible (signed out, or this shell is sandboxed)"
+    # Can't be started at all.
+    monkeypatch.setattr("tern_orchestrator.providers.find_exe", lambda _: [str(tmp_path / "gone.exe")])
+    info = _describe(p)
+    assert (info["reason"], info["logged_in"]) == ("probe_failed", False)
+    assert "could not be started" in info["problem"] and "login_failure" not in info
+
+    def too_slow(*args, **kw):
+        raise subprocess.TimeoutExpired("x", 25)
+
+    monkeypatch.setattr("tern_orchestrator.server.subprocess.run", too_slow)
+    info = _describe(p)
+    assert info["reason"] == "probe_failed" and "in time" in info["problem"]
 
 
 def test_claude_facts_and_capabilities_align_with_model_panel(monkeypatch):
@@ -329,7 +385,7 @@ def test_claude_quota_exhaustion_marks_provider_unavailable(monkeypatch):
 
     info = _describe(providers.PROVIDERS["claude"])
     assert info["logged_in"] is True
-    assert info["quota_exhausted"] is True
+    assert info["quota_exhausted"] is True and info["reason"] == "exhausted"
     assert info["available"] is False
     assert "100% used" in info["problem"]
     assert "Dec 21, 9am" in info["problem"]

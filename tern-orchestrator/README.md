@@ -61,6 +61,16 @@ delegate starts without them.
 The other way round, `tern-orch agents --json` tells `centaur status` and `centaur brief` which
 delegates are at work, where, and what they noted, so leads in T3 and OMP see them.
 
+## Limits on a delegate
+
+- `delegate_spawn` refuses a provider whose quota is used up, and an effort listed under
+  `confirm_efforts` in `core/routes.toml` unless `confirm_effort: true` says the owner approved it.
+- A turn that runs longer than an hour is stopped and reported as failed; `delegate_send` can resume
+  it. Set `TERN_ORCH_WALL_TIMEOUT_S` (seconds) where Tern starts to change that.
+- `tern-orch quota --json` gives each provider a `reason`: `ok`, `exhausted`, `no_login` or
+  `probe_failed`. It always exits 0. `centaur route` doesn't cache the last two, which may only be
+  true of the sandboxed shell that asked.
+
 ## Compact mode for phones
 
 Ask the lead to use compact mode for mobile delegates. The MCP client can set

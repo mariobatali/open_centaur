@@ -96,6 +96,14 @@ def test_read_access_blocks_edits_everywhere():
     assert providers.AGY_READ_NOTE not in build("agy")[0][-1]
 
 
+def test_agy_read_note_names_what_ends_the_session_and_a_folder_without_git():
+    assert "git -C" in providers.AGY_READ_NOTE and "outside this workspace" in providers.AGY_READ_NOTE
+    bare = build("agy", access="read", in_git=False)[0][-1]
+    assert bare == f"-p={providers.AGY_READ_NOTE}{providers.AGY_NO_GIT_NOTE}do it"
+    assert "not inside a git repository" in bare
+    assert build("agy", access="write", in_git=False)[0][-1] == "-p=do it"
+
+
 @pytest.mark.parametrize(
     "command, allowed",
     [

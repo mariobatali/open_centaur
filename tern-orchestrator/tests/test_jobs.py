@@ -605,6 +605,27 @@ def test_silence_rules_are_only_for_agy(fake, repo, monkeypatch):
     jobs.stop(delegate_id)
 
 
+def test_a_turn_that_runs_too_long_fails_and_can_be_resumed(fake, repo, monkeypatch):
+    monkeypatch.setenv("TERN_ORCH_WALL_TIMEOUT_S", "4")
+    delegate_id = jobs.spawn("claude", "SLEEP", str(repo))
+    pids = wait_for(repo / "pids.json")
+    state = finish(delegate_id, seconds=20)
+    assert state["status"] == "failed" and "claude timed out" in state["error"], state
+    assert state["session_id"]
+    for pid in pids:
+        assert jobs._process_birth(pid) is None, "the CLI and its children are gone"
+    # The limit is per turn: a follow-up in the same worker starts from zero.
+    jobs.send(delegate_id, "quick")
+    assert finish(delegate_id)["status"] == "completed"
+
+
+def test_an_agy_turn_out_of_time_is_not_started_again(fake, repo, tmp_path, monkeypatch):
+    monkeypatch.setattr(worker, "WALL_TIMEOUT_S", 1)
+    result = worker.run(agy_turn(tmp_path, repo, "NEVER_STARTS"), 1, None, None)
+    assert result["status"] == "failed" and "agy timed out" in result["error"]
+    assert "rescued" not in result and not (tmp_path / "turn-1" / "stdout-2.log").exists()
+
+
 def test_codex_usage_is_counted_per_turn(tmp_path):
     """Three real turns of one thread, 2026-12-23: the CLI reports the running total."""
     totals = [635268, 1257039, 1672255]
