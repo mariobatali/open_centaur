@@ -88,6 +88,15 @@ class WikiTests(unittest.TestCase):
                 (self.root / "common.md").write_text("# Map\n" + body, encoding="utf-8")
                 wiki.load(self.root)
 
+    def test_a_note_with_a_token_is_refused(self):
+        self.page("projects/blue", "- Bridge map.")
+        for token in ("glpat-" + "a1B2_c3-D4e5F6g", "ghp_" + "a1" * 10):
+            with self.subTest(token=token), self.assertRaisesRegex(ValueError, "key or token") as caught:
+                wiki.add(self.root, "blue", f"CI logs in with {token}", "ci run")
+            self.assertNotIn(token, str(caught.exception))
+        # Naming the prefix is not a secret.
+        self.assertIsNone(wiki._SECRET.search("GitLab tokens start with glpat- and expire"))
+
     def test_linked_directory_is_not_traversed(self):
         outside = self.base / "elsewhere"
         outside.mkdir()

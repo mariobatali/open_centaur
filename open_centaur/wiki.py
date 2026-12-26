@@ -29,7 +29,7 @@ _CODE = re.compile(r"`([^`\n]+)`")
 _FILE = re.compile(r"[\w.@/\\-]+\.(?:c|cpp|css|glsl|go|h|html|java|js|json|jsonl|jsx|lua|luau|md|mjs|ps1|py|rs|scd|sh|sql|toml|ts|tsx|txt|wgsl|ya?ml)")
 _BRANCH = re.compile(r"(?:t3|tern|origin|feature|fix)/[\w./-]+")
 _COMMIT = re.compile(r"(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}")
-_SECRET = re.compile(r"\b(?:sk-[\w-]{16}|gh[opsu]_\w{16}|github_pat_\w{16}|AIza[\w-]{20}|xox[abpr]-\w{8}|AKIA[0-9A-Z]{12})|-----BEGIN [A-Z ]*PRIVATE KEY")
+_SECRET = re.compile(r"\b(?:sk-[\w-]{16}|gh[opsu]_\w{16}|github_pat_\w{16}|glpat-[\w-]{15}|AIza[\w-]{20}|xox[abpr]-\w{8}|AKIA[0-9A-Z]{12})|-----BEGIN [A-Z ]*PRIVATE KEY")
 
 
 @dataclass(frozen=True)
