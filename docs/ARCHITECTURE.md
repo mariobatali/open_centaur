@@ -2,9 +2,21 @@
 
 **Gemini (`agy`), Codex (`codex`), Claude (`claude`), and OMP (`oh-my-pi`)** share one portable rulebook and six skills — primarily inside **Tern** (desktop + phone) on your three flat-rate subscriptions, with secondary support for **OMP** and **T3 Code**.
 
-![You say what you want. A lead in Tern, OMP or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for Tern and OMP, t3-code for T3 Code. Any lead can take over another lead's chat, in any app. Builders work side by side, a different model judges, and you have the last look. Every answer ends in notes, which Centaur passes to the next lead and builders along with the same rules, board and wiki.](overview.svg)
+![You say what you want. A lead in Tern, OMP or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for Tern and OMP, which refuses work a quota can't cover, and t3-code for T3 Code. Any lead can take over another lead's chat, in any app. Builders work side by side, a model from another family judges without seeing their notes, and you have the last look. Every answer ends in notes, which reach the next lead and builders with no setup. Centaur also keeps one set of rules and skills, a live board and an optional wiki.](overview.svg)
 
-## Detailed diagrams
+## System architecture
+
+[![Centaur Orchestration system architecture in five layers: control plane, live quota and routing gate, host lanes and Tern workspace, execution gates, and coordination and verification ending in the owner's final call](system_architecture.svg)](system_architecture.svg)
+
+*Open the figure on its own to read it at full size.*
+
+1. **Control plane:** `centaur sync-rules` and `sync-skills` install the rulebook, the model table and six skills for every agent.
+2. **Quota and routing gate:** `centaur route` picks a model that has quota left. It answers `confirm` for efforts above `high`, and `blocked` when a judging task doesn't say which family wrote the change.
+3. **Host lanes:** leads run in Tern, OMP or T3 Code. T3 Code spawns through its own `t3-code` MCP, so the gates in layer 4 cover Tern and OMP only.
+4. **Execution gates:** `delegate_spawn` refuses a provider whose quota is used up, and a costly effort without `confirm_effort=true`. Each turn has a 3600-second limit (`TERN_ORCH_WALL_TIMEOUT_S`).
+5. **Coordination and verification:** notes go to builders and never to judges. Code goes through `ams-judge`, images through `centaur sys1` and then `eyecheck`, and the owner decides.
+
+## More diagrams
 
 <details>
 <summary><b>1 · Control plane and configuration sync</b>: how the rules and skills reach each agent</summary>

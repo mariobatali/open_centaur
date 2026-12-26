@@ -1,0 +1,232 @@
+<svg viewBox="0 0 1440 1514" width="1440" height="1514" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Centaur Orchestration in five layers. 1, control plane: the centaur CLI syncs one rulebook, a model registry, six skills and an optional profile into every agent's home folder. 2, quota and routing gate: live quota readings pick a model and effort for each task, costly efforts wait for the owner, and a judge must come from another model family than the author. 3, host lanes: leads run in Tern on desktop and phone, or in OMP or T3 Code, and can take over each other's chats. 4, execution gates: tern-orchestrator refuses spawns without quota, removes API keys, runs each builder in its own git worktree, stops hung turns and wakes the lead. 5, coordination and verification: typed notes reach builders but never judges, an optional workspace layer adds a live board and a private wiki, code goes to an independent judge, screenshots go through a free local check and an eyecheck, and the owner makes the final call.">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .mono, .code, .pill { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .fig { font-size: 30px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 17px; fill: #cbd5e1; }
+    .layer { font-size: 21px; font-weight: 700; fill: #f8fafc; }
+    .desc { font-size: 16px; font-weight: 400; fill: #94a3b8; }
+    .num { font-size: 16px; font-weight: 700; fill: #0b1020; text-anchor: middle; }
+    .title { font-size: 17px; font-weight: 700; fill: #f8fafc; }
+    .note { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 15px; font-weight: 400; fill: #94a3b8; }
+    .body { font-size: 15px; fill: #cbd5e1; }
+    .code { font-size: 14px; fill: #f8fafc; }
+    .pill { font-size: 13px; font-weight: 600; text-anchor: middle; }
+    .way { font-size: 16px; font-weight: 600; }
+    .right { text-anchor: end; }
+    .mid { text-anchor: middle; }
+    .line { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+  </style>
+  <defs>
+    <marker id="to-cyan" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#22d3ee"/></marker>
+    <marker id="to-purple" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#c084fc"/></marker>
+    <marker id="to-amber" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#fbbf24"/></marker>
+    <marker id="to-green" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#34d399"/></marker>
+    <marker id="to-blue" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#60a5fa"/></marker>
+    <marker id="to-white" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#e2e8f0"/></marker>
+  </defs>
+
+  <rect width="1440" height="1514" rx="18" fill="#0b1020"/>
+  <text x="72" y="50" class="fig">Centaur Orchestration: system architecture</text>
+  <text x="72" y="78" class="sub">Five layers, from one shared rulebook to your final call</text>
+
+  <!-- layer 1: control plane -->
+  <rect x="72" y="100" width="1296" height="204" rx="16" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+  <circle cx="106" cy="125" r="13" fill="#22d3ee"/>
+  <text x="106" y="131" class="num">1</text>
+  <text x="130" y="132" class="layer">Control plane<tspan class="desc" dx="14">the centaur CLI, pure Python standard library</tspan></text>
+  <rect x="92" y="148" width="820" height="138" rx="12" fill="#0b1020" stroke="#475569" stroke-width="1.5"/>
+  <rect x="102" y="158" width="230" height="54" rx="12" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="116" y="181" class="title mono">core/FLOW.md</text>
+  <text x="116" y="201" class="body">one rulebook, 10 KB at most</text>
+  <rect x="102" y="222" width="230" height="54" rx="12" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="116" y="245" class="title mono">core/routes.toml</text>
+  <text x="116" y="265" class="body">models, efforts, fallbacks</text>
+  <rect x="344" y="158" width="300" height="118" rx="12" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="358" y="185" class="title">Six skills</text>
+  <text x="358" y="210" class="body"><tspan class="code">ams-debate</tspan> · <tspan class="code">ams-judge</tspan></text>
+  <text x="358" y="232" class="body"><tspan class="code">playtest-round</tspan> · <tspan class="code">extract-taste</tspan></text>
+  <text x="358" y="254" class="body"><tspan class="code">avoid-ai-writing</tspan> · <tspan class="code">socratic-tutor</tspan></text>
+  <rect x="656" y="158" width="246" height="118" rx="12" fill="#131c31" stroke="#475569" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="670" y="185" class="title">Your profile<tspan class="note" dx="10">optional</tspan></text>
+  <text x="670" y="210" class="body"><tspan class="code">overlay.md</tspan>: machine rules</text>
+  <text x="670" y="232" class="body"><tspan class="code">machine.json</tspan>: repos, quota</text>
+  <text x="670" y="254" class="body">and agent probes</text>
+  <path class="line" stroke="#22d3ee" d="M914,217 H940" marker-end="url(#to-cyan)"/>
+  <rect x="950" y="148" width="214" height="138" rx="12" fill="#131c31" stroke="#22d3ee" stroke-width="2"/>
+  <text x="964" y="175" class="title mono">centaur sync-rules</text>
+  <text x="964" y="200" class="body">fills a marked block</text>
+  <text x="964" y="237" class="title mono">centaur sync-skills</text>
+  <text x="964" y="262" class="body">links all six skills</text>
+  <path class="line" stroke="#22d3ee" d="M1166,217 H1198" marker-end="url(#to-cyan)"/>
+  <rect x="1208" y="148" width="140" height="138" rx="12" fill="#131c31" stroke="#22d3ee" stroke-width="2"/>
+  <text x="1222" y="175" class="title">Every agent</text>
+  <text x="1222" y="200" class="body"><tspan class="code">~/.claude</tspan></text>
+  <text x="1222" y="222" class="body"><tspan class="code">~/.gemini</tspan></text>
+  <text x="1222" y="244" class="body"><tspan class="code">~/.codex</tspan></text>
+  <text x="1222" y="266" class="body"><tspan class="code">~/.omp</tspan></text>
+  <path class="line" stroke="#22d3ee" d="M217,306 V340" marker-end="url(#to-cyan)"/>
+  <text x="234" y="331" class="way" fill="#22d3ee">models, efforts and limits</text>
+
+  <!-- layer 2: live quota and routing gate -->
+  <rect x="72" y="348" width="1296" height="204" rx="16" fill="#0f172a" stroke="#fbbf24" stroke-width="2"/>
+  <circle cx="106" cy="373" r="13" fill="#fbbf24"/>
+  <text x="106" y="379" class="num">2</text>
+  <text x="130" y="380" class="layer">Live quota and routing gate<tspan class="desc" dx="14">asked before every dispatch, uses no model quota</tspan></text>
+  <rect x="92" y="396" width="408" height="138" rx="12" fill="#131c31" stroke="#fbbf24" stroke-width="2"/>
+  <text x="106" y="423" class="title mono">tern-orch quota</text>
+  <text x="106" y="448" class="body">5-hour and 7-day windows for each provider</text>
+  <rect x="106" y="460" width="44" height="26" rx="13" fill="#0b1020" stroke="#34d399" stroke-width="1.5"/>
+  <text x="128" y="478" class="pill" fill="#34d399">ok</text>
+  <rect x="158" y="460" width="92" height="26" rx="13" fill="#0b1020" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="204" y="478" class="pill" fill="#fbbf24">exhausted</text>
+  <rect x="258" y="460" width="84" height="26" rx="13" fill="#0b1020" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="300" y="478" class="pill" fill="#fbbf24">no_login</text>
+  <rect x="350" y="460" width="114" height="26" rx="13" fill="#0b1020" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="407" y="478" class="pill" fill="#fbbf24">probe_failed</text>
+  <text x="106" y="513" class="body">A failed or sandboxed probe is never cached</text>
+  <path class="line" stroke="#fbbf24" d="M502,465 H538" marker-end="url(#to-amber)"/>
+  <rect x="548" y="396" width="800" height="138" rx="12" fill="#131c31" stroke="#fbbf24" stroke-width="2"/>
+  <text x="562" y="423" class="title mono">centaur route &lt;task&gt;<tspan class="note" dx="10">answers ok, confirm or blocked</tspan></text>
+  <rect x="560" y="436" width="228" height="86" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="574" y="463" class="title">Fallback chain</text>
+  <text x="574" y="485" class="body">skips a provider at 95% of</text>
+  <text x="574" y="506" class="body">its 5h or 97% of its 7d</text>
+  <rect x="800" y="436" width="224" height="86" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="814" y="463" class="title mono">confirm_efforts</text>
+  <text x="814" y="485" class="body">anything above high waits</text>
+  <text x="814" y="506" class="body">for the owner's yes</text>
+  <rect x="1036" y="436" width="300" height="86" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="1050" y="463" class="title mono">--author &lt;family&gt;</text>
+  <text x="1050" y="485" class="body"><tspan class="code">judge_static</tspan> <tspan class="code">judge_test</tspan> <tspan class="code">verdict</tspan></text>
+  <text x="1050" y="506" class="body">blocked for the author's family</text>
+  <path class="line" stroke="#fbbf24" d="M217,560 V588" marker-end="url(#to-amber)" marker-start="url(#to-amber)"/>
+  <text x="234" y="580" class="way" fill="#fbbf24">the lead asks, the gate answers with model and effort</text>
+
+  <!-- layer 3: host lanes and tern workspace -->
+  <rect x="72" y="596" width="1296" height="260" rx="16" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+  <circle cx="106" cy="621" r="13" fill="#60a5fa"/>
+  <text x="106" y="627" class="num">3</text>
+  <text x="130" y="628" class="layer">Host lanes and Tern workspace<tspan class="desc" dx="14">a lead can run in any of the three</tspan></text>
+  <rect x="92" y="644" width="744" height="132" rx="12" fill="#131c31" stroke="#60a5fa" stroke-width="2.5"/>
+  <text x="106" y="671" class="title">Tern<tspan class="note" dx="10">primary, on desktop and phone</tspan></text>
+  <rect x="104" y="682" width="206" height="84" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="118" y="709" class="title">Lead tabs</text>
+  <text x="118" y="731" class="body">Claude, Codex or agy</text>
+  <text x="118" y="752" class="body">plans and splits work</text>
+  <rect x="322" y="682" width="230" height="84" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="336" y="709" class="title">Delegate Tabs</text>
+  <text x="336" y="731" class="body">each helper is a card,</text>
+  <text x="336" y="752" class="body">parked beside its lead</text>
+  <rect x="564" y="682" width="260" height="84" rx="12" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="578" y="709" class="title">Companion pages</text>
+  <text x="578" y="731" class="body">Sessions · Usage Limits</text>
+  <text x="578" y="752" class="body">Usage History · Updates</text>
+  <rect x="852" y="644" width="240" height="132" rx="12" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="866" y="671" class="title">OMP<tspan class="note" dx="10">secondary</tspan></text>
+  <text x="866" y="696" class="body">local llama.cpp model or</text>
+  <text x="866" y="718" class="body">API-key lead, through the</text>
+  <text x="866" y="740" class="body">same MCP server as Tern</text>
+  <rect x="1108" y="644" width="240" height="132" rx="12" fill="#131c31" stroke="#475569" stroke-width="2"/>
+  <text x="1122" y="671" class="title">T3 Code<tspan class="note" dx="10">secondary</tspan></text>
+  <text x="1122" y="696" class="body">built-in <tspan class="code">t3-code</tspan> MCP</text>
+  <text x="1122" y="718" class="body">opens its own threads</text>
+  <text x="1122" y="740" class="body">with <tspan class="code">delegate_task</tspan></text>
+  <path class="line" stroke="#60a5fa" d="M464,778 V790" marker-end="url(#to-blue)"/>
+  <path class="line" stroke="#60a5fa" d="M972,778 V790" marker-end="url(#to-blue)"/>
+  <path class="line" stroke="#60a5fa" d="M1228,778 V790" marker-end="url(#to-blue)"/>
+  <rect x="92" y="798" width="1256" height="40" rx="12" fill="#1e293b" stroke="#60a5fa" stroke-width="2"/>
+  <text x="720" y="824" class="body mid"><tspan class="title mono">chat_handoff</tspan><tspan dx="12">any lead can take over another lead's chat, across models and apps</tspan></text>
+  <path class="line" stroke="#c084fc" d="M217,858 V892" marker-end="url(#to-purple)"/>
+  <text x="234" y="883" class="way" fill="#c084fc">Tern and OMP leads spawn delegates</text>
+
+  <!-- layer 4: execution and code-enforced gates -->
+  <rect x="72" y="900" width="1296" height="190" rx="16" fill="#0f172a" stroke="#c084fc" stroke-width="2"/>
+  <circle cx="106" cy="925" r="13" fill="#c084fc"/>
+  <text x="106" y="931" class="num">4</text>
+  <text x="130" y="932" class="layer">Execution and code-enforced gates<tspan class="desc" dx="14">the tern-orchestrator MCP server</tspan></text>
+  <rect x="92" y="948" width="284" height="124" rx="12" fill="#131c31" stroke="#c084fc" stroke-width="2"/>
+  <text x="106" y="975" class="title mono">delegate_spawn</text>
+  <text x="106" y="1000" class="body">refused when quota is used up</text>
+  <text x="106" y="1022" class="body">above high: <tspan class="code">confirm_effort=true</tspan></text>
+  <text x="106" y="1044" class="body">API keys removed, plans only</text>
+  <rect x="416" y="948" width="284" height="124" rx="12" fill="#131c31" stroke="#c084fc" stroke-width="2"/>
+  <text x="430" y="975" class="title mono">worker.py</text>
+  <text x="430" y="1000" class="body">own git worktree on <tspan class="code">tern/&lt;id&gt;</tspan></text>
+  <text x="430" y="1022" class="body"><tspan class="code">workspace_root()</tspan> never nests</text>
+  <text x="430" y="1044" class="body">one worktree in another</text>
+  <rect x="740" y="948" width="284" height="124" rx="12" fill="#131c31" stroke="#c084fc" stroke-width="2"/>
+  <text x="754" y="975" class="title">Watchdog</text>
+  <text x="754" y="1000" class="body">agy never starts: retried once</text>
+  <text x="754" y="1022" class="body">any turn past 3600 s is stopped</text>
+  <text x="754" y="1044" class="body">and reported to the lead</text>
+  <rect x="1064" y="948" width="284" height="124" rx="12" fill="#131c31" stroke="#c084fc" stroke-width="2"/>
+  <text x="1078" y="975" class="title mono">wait_command</text>
+  <text x="1078" y="1000" class="body">runs in the background, then</text>
+  <text x="1078" y="1022" class="body">wakes the lead when it is done</text>
+  <text x="1078" y="1044" class="body">(Codex leads: <tspan class="code">delegate_wait</tspan>)</text>
+  <path class="line" stroke="#c084fc" d="M378,1010 H406" marker-end="url(#to-purple)"/>
+  <path class="line" stroke="#c084fc" d="M702,1010 H730" marker-end="url(#to-purple)"/>
+  <path class="line" stroke="#c084fc" d="M1026,1010 H1054" marker-end="url(#to-purple)"/>
+
+  <!-- layer 5: coordination and verification -->
+  <rect x="72" y="1134" width="1296" height="344" rx="16" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+  <circle cx="106" cy="1159" r="13" fill="#34d399"/>
+  <text x="106" y="1165" class="num">5</text>
+  <text x="130" y="1166" class="layer">Coordination and verification<tspan class="desc" dx="14">notes, judges, you</tspan></text>
+  <rect x="92" y="1182" width="508" height="132" rx="12" fill="#131c31" stroke="#22d3ee" stroke-width="2"/>
+  <text x="106" y="1209" class="title mono">NOTES:<tspan class="note" dx="10">automatic, zero setup</tspan></text>
+  <text x="106" y="1234" class="body"><tspan class="code">fact:</tspan> checked · <tspan class="code">fail:</tspan> did not work · <tspan class="code">done:</tspan> finished</text>
+  <text x="106" y="1256" class="body">Kept per project; recent <tspan class="code">fail:</tspan> lines are protected</text>
+  <rect x="106" y="1274" width="166" height="26" rx="13" fill="#0b1020" stroke="#22d3ee" stroke-width="1.5"/>
+  <text x="189" y="1292" class="pill" fill="#22d3ee">share: builders</text>
+  <rect x="282" y="1274" width="304" height="26" rx="13" fill="#0b1020" stroke="#34d399" stroke-width="1.5"/>
+  <text x="434" y="1292" class="pill" fill="#34d399">blind: judges, isolated explorers</text>
+  <rect x="92" y="1328" width="508" height="132" rx="12" fill="#131c31" stroke="#475569" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="106" y="1355" class="title">Workspace layer<tspan class="note" dx="10">optional</tspan></text>
+  <text x="106" y="1380" class="body"><tspan class="code">machine.json</tspan>: repo list, push policy auto, ask or never</text>
+  <text x="106" y="1402" class="body"><tspan class="code">centaur status</tspan> and <tspan class="code">brief</tspan>: live board, catch-up</text>
+  <text x="106" y="1424" class="body">private git wiki: refuses keys and tokens</text>
+  <text x="106" y="1446" class="body">finished worktrees are parked, not deleted</text>
+  <rect x="640" y="1182" width="440" height="132" rx="12" fill="#131c31" stroke="#34d399" stroke-width="2"/>
+  <text x="654" y="1209" class="title mono">ams-judge<tspan class="note" dx="10">another family than the author</tspan></text>
+  <text x="654" y="1234" class="body">reads the raw diff, reruns the tests and tries at</text>
+  <text x="654" y="1256" class="body">least one counterfactual</text>
+  <rect x="654" y="1274" width="70" height="26" rx="13" fill="#0b1020" stroke="#34d399" stroke-width="1.5"/>
+  <text x="689" y="1292" class="pill" fill="#34d399">PASS</text>
+  <rect x="734" y="1274" width="86" height="26" rx="13" fill="#0b1020" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="777" y="1292" class="pill" fill="#fbbf24">REVISE</text>
+  <rect x="830" y="1274" width="112" height="26" rx="13" fill="#0b1020" stroke="#c084fc" stroke-width="1.5"/>
+  <text x="886" y="1292" class="pill" fill="#c084fc">BACKTRACK</text>
+  <rect x="640" y="1328" width="206" height="132" rx="12" fill="#131c31" stroke="#34d399" stroke-width="2"/>
+  <text x="654" y="1355" class="title mono">centaur sys1</text>
+  <text x="654" y="1380" class="body">$0 yes/no on images</text>
+  <text x="654" y="1402" class="body">Ollama <tspan class="code">gemma4:12b</tspan></text>
+  <text x="654" y="1424" class="body">logprob gate, abstains</text>
+  <text x="654" y="1446" class="body">when unsure</text>
+  <path class="line" stroke="#34d399" d="M848,1394 H876" marker-end="url(#to-green)"/>
+  <rect x="886" y="1328" width="194" height="132" rx="12" fill="#131c31" stroke="#34d399" stroke-width="2"/>
+  <text x="900" y="1355" class="title mono">eyecheck</text>
+  <text x="900" y="1380" class="body">frontier models judge</text>
+  <text x="900" y="1402" class="body">screenshots or A/B</text>
+  <text x="900" y="1424" class="body">pairs side by side</text>
+  <path class="line" stroke="#34d399" d="M1082,1248 H1114" marker-end="url(#to-green)"/>
+  <path class="line" stroke="#34d399" d="M1082,1394 H1114" marker-end="url(#to-green)"/>
+  <rect x="1124" y="1182" width="224" height="278" rx="12" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.5"/>
+  <text x="1236" y="1290" class="fig mid">You</text>
+  <text x="1236" y="1322" class="layer mid">final call</text>
+  <text x="1236" y="1354" class="body mid">look, listen, play,</text>
+  <text x="1236" y="1376" class="body mid">then decide</text>
+
+  <!-- what goes round: diff to the judge, repairs, notes, wake-up, your answer -->
+  <path class="line" stroke="#34d399" d="M900,1092 V1172" marker-end="url(#to-green)"/>
+  <text x="916" y="1118" class="way" fill="#34d399">raw diff</text>
+  <path class="line" stroke="#fbbf24" d="M670,1180 V1082" marker-end="url(#to-amber)" stroke-dasharray="7 6"/>
+  <text x="654" y="1118" class="way right" fill="#fbbf24">repairs</text>
+  <path class="line" stroke="#22d3ee" d="M90,1248 H62 Q52,1248 52,1238 V1020 Q52,1010 62,1010 H82" marker-end="url(#to-cyan)" marker-start="url(#to-cyan)"/>
+  <text x="72" y="1118" class="way" fill="#22d3ee">each answer leaves notes for the next builder</text>
+  <path class="line" stroke="#c084fc" d="M1350,1010 H1378 Q1388,1010 1388,1000 V770 Q1388,760 1378,760 H1376" marker-end="url(#to-purple)"/>
+  <text x="1376" y="883" class="way right" fill="#c084fc">wakes the lead</text>
+  <path class="line" stroke="#e2e8f0" d="M1350,1321 H1402 Q1412,1321 1412,1311 V720 Q1412,710 1402,710 H1376" marker-end="url(#to-white)"/>
+  <text x="1400" y="1118" class="way right" fill="#e2e8f0">approve, or go another round</text>
+</svg>

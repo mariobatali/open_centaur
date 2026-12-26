@@ -7,9 +7,9 @@ It ships as one cohesive repo:
 - **[`tern-orchestrator/`](./tern-orchestrator)** (optional sub-package, `mcp>=2.3.0`): stdio MCP server + **Delegate Tabs** plugin that spawns helpers as parked Tern cards, checks quotas, shares notes (while keeping judges blind), wakes leads asynchronously, and moves running chats between leads.
 - **[`tern-plugins/`](./tern-plugins)**: four optional Tern workspace pages (**Sessions**, **Usage Limits**, **Usage History**, **Updates**) for desktop and phone.
 
-![You say what you want. A lead in Tern, OMP or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for Tern and OMP, t3-code for T3 Code. Any lead can take over another lead's chat, in any app. Builders work side by side, a different model judges, and you have the last look. Every answer ends in notes, which Centaur passes to the next lead and builders along with the same rules, board and wiki.](docs/overview.svg)
+![You say what you want. A lead in Tern, OMP or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for Tern and OMP, which refuses work a quota can't cover, and t3-code for T3 Code. Any lead can take over another lead's chat, in any app. Builders work side by side, a model from another family judges without seeing their notes, and you have the last look. Every answer ends in notes, which reach the next lead and builders with no setup. Centaur also keeps one set of rules and skills, a live board and an optional wiki.](docs/overview.svg)
 
-*Day-to-day use is in [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md). Detailed diagrams are in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).*
+*Day-to-day use is in [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md). The full engineering figure, with every gate and loop, is [`docs/system_architecture.svg`](./docs/system_architecture.svg); [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) explains it.*
 
 ## How it's coordinated
 One lead agent plans and splits the work, builders execute in isolated git worktrees, and an independent model from another family judges the raw diff and tests at least one counterfactual. Nobody judges their own work, and delegates never see API keys (only your subscriptions).

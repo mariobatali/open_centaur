@@ -1,4 +1,4 @@
-<svg viewBox="0 0 840 876" width="840" height="876" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="You say what you want. A lead in Tern, OMP or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for Tern and OMP, t3-code for T3 Code. Any lead can take over another lead's chat, in any app. Builders work side by side, a different model judges, and you have the last look. Every answer ends in notes, which Centaur passes to the next lead and builders along with the same rules, board and wiki.">
+<svg viewBox="0 0 840 876" width="840" height="876" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="You say what you want. A lead in Tern, OMP or T3 Code plans the work and calls agy, codex and claude through an MCP server: tern-orchestrator for Tern and OMP, which refuses work a quota can't cover, and t3-code for T3 Code. Any lead can take over another lead's chat, in any app. Builders work side by side, a model from another family judges without seeing their notes, and you have the last look. Every answer ends in notes, which reach the next lead and builders with no setup. Centaur also keeps one set of rules and skills, a live board and an optional wiki.">
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-anchor: middle; }
     .name { font-size: 26px; font-weight: 700; fill: #f8fafc; }
@@ -45,7 +45,7 @@
   <path class="line" stroke="#c084fc" d="M635,280 V324" marker-end="url(#to-purple)"/>
   <rect x="56" y="332" width="453" height="74" rx="14" fill="#131c31" stroke="#c084fc" stroke-width="2.5"/>
   <text x="282" y="363" class="part">tern-orchestrator MCP</text>
-  <text x="282" y="390" class="say">checks quota, adds notes, opens Tern cards</text>
+  <text x="282" y="390" class="say">gates quota and cost, adds notes, opens cards</text>
   <rect x="526" y="332" width="218" height="74" rx="14" fill="#131c31" stroke="#c084fc" stroke-width="2.5"/>
   <text x="635" y="363" class="part">t3-code MCP</text>
   <text x="635" y="390" class="say">built in, opens threads</text>
@@ -63,8 +63,8 @@
   <text x="215" y="588" class="say">each in its own worktree</text>
   <rect x="442" y="500" width="286" height="108" rx="14" fill="#131c31" stroke="#34d399" stroke-width="2.5"/>
   <text x="585" y="536" class="name">Judge</text>
-  <text x="585" y="564" class="say">a different model checks,</text>
-  <text x="585" y="588" class="say">without seeing the notes</text>
+  <text x="585" y="564" class="say">another model family,</text>
+  <text x="585" y="588" class="say">never shown the notes</text>
   <path class="line" stroke="#e2e8f0" d="M364,528 H432" marker-end="url(#to-white)"/>
   <path class="line" stroke="#fbbf24" d="M438,582 H370" marker-end="url(#to-amber)" stroke-dasharray="7 6"/>
   <text x="400" y="563" class="way" fill="#fbbf24">fix</text>
@@ -93,6 +93,6 @@
   <text x="400" y="824" class="say">read from git and apps</text>
   <rect x="526" y="744" width="218" height="92" rx="14" fill="#131c31" stroke="#475569" stroke-width="2"/>
   <text x="635" y="774" class="part">Notes + wiki</text>
-  <text x="635" y="800" class="say">notes for 12 hours,</text>
-  <text x="635" y="824" class="say">lessons for good</text>
+  <text x="635" y="800" class="say">notes need no setup,</text>
+  <text x="635" y="824" class="say">the wiki is optional</text>
 </svg>

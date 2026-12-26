@@ -26,6 +26,9 @@ class PortabilityTests(unittest.TestCase):
             "control_plane_sync.svg": ("uv run centaur <cmd>", "sync-rules", "centaur status", "centaur brief", f"({len(manifest['skills'])} skills)"),
             "architecture.svg": ("gemini-4-neon (high)", "gpt-6.3-astra", "opus 5.6", "helium (high)",
                                  "centaur status", "centaur brief", "centaur wiki add", "centaur chats"),
+            "system_architecture.svg": ("core/FLOW.md", "core/routes.toml", *(skill["name"] for skill in manifest["skills"]),
+                                        "tern-orch quota", "probe_failed", "centaur route <task>", "--author <family>", "chat_handoff",
+                                        "confirm_effort=true", "wait_command", "NOTES:", "centaur sys1", "eyecheck", "final call"),
         }
         leak_tokens = ("C:\\Users", "C:/Users", "F:\\", "F:/", "Z:\\", "Z:/", "/Users/", "/home/")
         for filename, expected_substrings in figures.items():
